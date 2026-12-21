@@ -6,7 +6,7 @@
  * - Supports SKIP_WAITING handshake for fresh Vercel deployment update banner
  */
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const SHELL_CACHE = `inkflow-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `inkflow-assets-${CACHE_VERSION}`;
 const FONTS_CACHE = `inkflow-fonts-${CACHE_VERSION}`;
@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+  './trios.jpg',
 ];
 
 function isBypassedApiRequest(url) {

@@ -165,13 +165,39 @@ export function AppShell({
     typeof navigator !== 'undefined' &&
     /mac/i.test(navigator.platform || navigator.userAgent);
 
+  const showFullPageBg = activeRoute === 'home';
+
   return (
-    <div className="flex min-h-screen bg-bg text-fg">
+    <div
+      className={`relative flex min-h-screen text-fg ${
+        showFullPageBg ? 'isolate bg-slate-950' : 'bg-bg'
+      }`}
+    >
+      {/* Full-viewport Home/Dashboard background photo */}
+      {showFullPageBg && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+        >
+          <img
+            src={`${import.meta.env.BASE_URL}trios.jpg`}
+            alt=""
+            className="h-full w-full object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/30 to-black/60" />
+        </div>
+      )}
+
       {/* Desktop Sidebar */}
       <motion.aside
         animate={{ width: sidebarCollapsed ? 76 : 252 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface lg:flex"
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r lg:flex ${
+          showFullPageBg
+            ? 'border-white/15 bg-surface/82 backdrop-blur-md'
+            : 'border-border bg-surface'
+        }`}
       >
         {/* Brand */}
         <div
@@ -298,7 +324,13 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar (with safe-area top inset for standalone / notched displays) */}
-        <header className="safe-pt sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+        <header
+          className={`safe-pt sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b px-4 backdrop-blur-md sm:px-6 ${
+            showFullPageBg
+              ? 'border-white/15 bg-surface/78'
+              : 'border-border bg-surface/85'
+          }`}
+        >
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"

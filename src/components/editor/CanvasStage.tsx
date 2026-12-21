@@ -126,22 +126,6 @@ interface TransformSession {
 
 const PALM_REJECTION_WINDOW_MS = 850;
 
-function rectIntersectsCircle(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  cx: number,
-  cy: number,
-  radius: number,
-): boolean {
-  const closestX = Math.max(x, Math.min(cx, x + width));
-  const closestY = Math.max(y, Math.min(cy, y + height));
-  const dx = cx - closestX;
-  const dy = cy - closestY;
-  return dx * dx + dy * dy <= radius * radius;
-}
-
 export function CanvasStage({
   pageId,
   pageIndex,
@@ -175,7 +159,6 @@ export function CanvasStage({
   activeTextBlockId,
   onActivateTextBlock,
   onUpdateTextBlock,
-  onUpdateTextBlocks,
   onDeleteTextBlock,
   onPushHistory,
   onUpdateStrokes,
@@ -254,9 +237,7 @@ export function CanvasStage({
   const transformRef = useRef<TransformSession | null>(null);
   const strokesRef = useRef(strokes);
   const shapesRef = useRef(shapes);
-  const textBlocksRef = useRef(textBlocks);
   const eraserHistoryPushedRef = useRef(false);
-  const eraserDirtyTextRef = useRef(false);
 
   useEffect(() => {
     strokesRef.current = strokes;
@@ -265,10 +246,6 @@ export function CanvasStage({
   useEffect(() => {
     shapesRef.current = shapes;
   }, [shapes]);
-
-  useEffect(() => {
-    textBlocksRef.current = textBlocks;
-  }, [textBlocks]);
 
   // Observe container size
   useEffect(() => {
@@ -451,52 +428,10 @@ export function CanvasStage({
   };
 
   // Run eraser pass at world coordinate
+  // Converted text blocks stay protected from accidental stroke-erasing and are
+  // removed intentionally via the Converted box Erase button.
   const applyEraserAt = useCallback(
     (wx: number, wy: number) => {
-      // Check visible converted/typed text blocks so Eraser cleanly deletes them (and linked ink)
-      const hitTextBlocks = textBlocksRef.current.filter(
-        (b) =>
-          (b.displayMode ?? 'converted') !== 'original' &&
-          rectIntersectsCircle(
-            b.x,
-            b.y,
-            b.width,
-            b.height,
-            wx,
-            wy,
-            eraserSize,
-          ),
-      );
-      if (hitTextBlocks.length > 0 && onUpdateTextBlocks) {
-        if (!eraserHistoryPushedRef.current) {
-          onPushHistory();
-          eraserHistoryPushedRef.current = true;
-        }
-        const hitIds = new Set(hitTextBlocks.map((b) => b.id));
-        const linkedStrokeIds = new Set<string>();
-        for (const b of hitTextBlocks) {
-          for (const sid of b.linkedStrokeIds ?? b.sourceStrokeIds) {
-            linkedStrokeIds.add(sid);
-          }
-        }
-        const nextBlocks = textBlocksRef.current.filter((b) => !hitIds.has(b.id));
-        textBlocksRef.current = nextBlocks;
-        eraserDirtyTextRef.current = true;
-        onUpdateTextBlocks(nextBlocks, false);
-        if (activeTextBlockId && hitIds.has(activeTextBlockId)) {
-          onActivateTextBlock(null);
-        }
-        if (linkedStrokeIds.size > 0) {
-          const nextStrokes = strokesRef.current.filter(
-            (s) => !linkedStrokeIds.has(s.id),
-          );
-          if (nextStrokes.length !== strokesRef.current.length) {
-            strokesRef.current = nextStrokes;
-            onUpdateStrokes(nextStrokes, false);
-          }
-        }
-      }
-
       if (eraserMode === 'object') {
         const hit = shapesRef.current.some((sh) =>
           shapeIntersectsCircle(sh, wx, wy, eraserSize),
@@ -531,7 +466,7 @@ export function CanvasStage({
         return;
       }
 
-      // Pixel / partial eraser: split intersecting stroke segments into sub-strokes
+      // Precision / partial eraser: clip only the exact segment inside the eraser circle
       let changed = false;
       const nextStrokes: Stroke[] = [];
       for (const stroke of strokesRef.current) {
@@ -552,16 +487,7 @@ export function CanvasStage({
         onUpdateStrokes(nextStrokes, false);
       }
     },
-    [
-      eraserMode,
-      eraserSize,
-      activeTextBlockId,
-      onActivateTextBlock,
-      onPushHistory,
-      onUpdateShapes,
-      onUpdateStrokes,
-      onUpdateTextBlocks,
-    ],
+    [eraserMode, eraserSize, onPushHistory, onUpdateShapes, onUpdateStrokes],
   );
 
   const selectedBBox = useMemo(() => {
@@ -950,12 +876,8 @@ export function CanvasStage({
       if (eraserHistoryPushedRef.current) {
         onUpdateStrokes(strokesRef.current, true);
         onUpdateShapes(shapesRef.current, true);
-        if (eraserDirtyTextRef.current && onUpdateTextBlocks) {
-          onUpdateTextBlocks(textBlocksRef.current, true);
-        }
       }
       eraserHistoryPushedRef.current = false;
-      eraserDirtyTextRef.current = false;
       drawOverlay(cursorPos);
       return;
     }
@@ -1383,7 +1305,7 @@ export function CanvasStage({
       {/* Zero-latency native 2D canvas overlay for active drawing / lasso / eraser cursor */}
       <canvas
         ref={overlayCanvasRef}
-        className="pointer-events-none absolute top-0 left-0 z-[8]"
+        className="pointer-events-none absolute top-0 left-0 z-[25]"
       />
 
       {/* Live Draft Shape Preview + Measurement Guides (W × H px · angle °) */}

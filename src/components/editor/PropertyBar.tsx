@@ -70,8 +70,8 @@ interface PropertyBarProps {
 }
 
 const ERASER_MODES: Array<{ id: EraserMode; label: string; desc: string }> = [
-  { id: 'stroke', label: 'Stroke', desc: 'Remove full strokes' },
-  { id: 'pixel', label: 'Pixel / Partial', desc: 'Split stroke segments' },
+  { id: 'pixel', label: 'Partial / Pixel', desc: 'Erase only where touched' },
+  { id: 'stroke', label: 'Whole Stroke', desc: 'Remove full strokes' },
   { id: 'object', label: 'Object', desc: 'Remove shapes & objects' },
 ];
 
@@ -515,7 +515,7 @@ export function PropertyBar({
         </div>
 
         <label className="flex items-center gap-2 text-fg-muted">
-          <span>Radius</span>
+          <span>Eraser Size</span>
           <input
             type="range"
             min={6}
@@ -524,6 +524,14 @@ export function PropertyBar({
             value={eraserSize}
             onChange={(e) => setEraserSize(Number(e.target.value))}
             className="h-1.5 w-24 cursor-pointer accent-accent"
+          />
+          <span
+            aria-hidden="true"
+            style={{
+              width: `${Math.max(8, Math.min(24, eraserSize * 0.6))}px`,
+              height: `${Math.max(8, Math.min(24, eraserSize * 0.6))}px`,
+            }}
+            className="inline-block shrink-0 rounded-full border border-sky-500 bg-sky-500/20"
           />
           <span className="w-8 font-mono text-[11px] text-fg">
             {eraserSize}px

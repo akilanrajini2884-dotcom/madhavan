@@ -121,7 +121,7 @@ export const useCanvasStore = create<CanvasStoreState>()(
       activeTool: 'pen',
       penConfig: { ...PEN_STYLE_DEFAULTS.ballpoint },
       lastPenStyle: 'ballpoint',
-      eraserMode: 'stroke',
+      eraserMode: 'pixel',
       eraserSize: 18,
       pdfAnnotationKind: 'highlight',
       pdfAnnotationColor: '#facc15',
@@ -324,6 +324,18 @@ export const useCanvasStore = create<CanvasStoreState>()(
     }),
     {
       name: 'inkflow-canvas-prefs',
+      version: 2,
+      migrate: (persistedState: unknown, version: number) => {
+        if (persistedState && typeof persistedState === 'object') {
+          const next = { ...(persistedState as Record<string, unknown>) };
+          if (version < 2) {
+            // Upgrade default eraser to precision/partial erasing
+            next.eraserMode = 'pixel';
+          }
+          return next;
+        }
+        return persistedState as CanvasStoreState;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         penConfig: state.penConfig,

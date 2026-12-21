@@ -149,7 +149,7 @@ export function NotebookCard({
               onOpen(notebook);
             }
           }}
-          className="group flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-surface px-4 py-3 transition hover:border-border-strong hover:bg-surface-muted/40 focus:ring-2 focus:ring-ring focus:outline-none"
+          className="group flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-surface/92 px-4 py-3 backdrop-blur-md transition hover:border-border-strong hover:bg-surface focus:ring-2 focus:ring-ring focus:outline-none"
         >
           <div className="flex min-w-0 items-center gap-3.5">
             <div
@@ -336,7 +336,7 @@ export function NotebookCard({
             onOpen(notebook);
           }
         }}
-        className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition hover:border-border-strong hover:shadow-md focus:ring-2 focus:ring-ring focus:outline-none"
+        className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-surface/92 shadow-sm backdrop-blur-md transition hover:border-border-strong hover:bg-surface hover:shadow-md focus:ring-2 focus:ring-ring focus:outline-none"
       >
         <div
           style={getCoverStyle(notebook)}

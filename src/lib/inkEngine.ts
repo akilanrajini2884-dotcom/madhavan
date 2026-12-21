@@ -342,26 +342,45 @@ export function splitStrokeByEraser(
   }
 
   const hitRadius = radius + Math.max(1.5, stroke.pen.size * 0.35);
+
+  // Subdivide long segments finely so clipping happens right at the eraser circle edge
+  const step = Math.max(2.5, radius * 0.25);
+  const dense: Point[] = [];
+  for (let i = 0; i < stroke.points.length; i++) {
+    const curr = stroke.points[i];
+    if (i > 0) {
+      const prev = stroke.points[i - 1];
+      const segLen = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+      if (segLen > step) {
+        const subdivisions = Math.min(80, Math.ceil(segLen / step));
+        for (let k = 1; k < subdivisions; k++) {
+          const t = k / subdivisions;
+          dense.push({
+            x: prev.x + (curr.x - prev.x) * t,
+            y: prev.y + (curr.y - prev.y) * t,
+            pressure: prev.pressure + (curr.pressure - prev.pressure) * t,
+            timestamp: prev.timestamp + (curr.timestamp - prev.timestamp) * t,
+          });
+        }
+      }
+    }
+    dense.push(curr);
+  }
+
   const runs: Point[][] = [];
   let currentRun: Point[] = [];
+  let erasedAny = false;
 
-  for (let i = 0; i < stroke.points.length; i++) {
-    const p = stroke.points[i];
+  for (let i = 0; i < dense.length; i++) {
+    const p = dense[i];
     const inside = Math.hypot(p.x - cx, p.y - cy) <= hitRadius;
 
-    // Also check segment midpoint intersection so fast swipes don't skip points
-    let segmentHit = false;
-    if (i > 0 && !inside && currentRun.length > 0) {
-      const prev = stroke.points[i - 1];
-      segmentHit =
-        distanceToSegment(cx, cy, prev.x, prev.y, p.x, p.y) <= hitRadius;
-    }
-
-    if (inside || segmentHit) {
+    if (inside) {
+      erasedAny = true;
       if (currentRun.length >= 2) {
         runs.push(currentRun);
       }
-      currentRun = inside ? [] : [p];
+      currentRun = [];
     } else {
       currentRun.push(p);
     }
@@ -369,6 +388,10 @@ export function splitStrokeByEraser(
 
   if (currentRun.length >= 2) {
     runs.push(currentRun);
+  }
+
+  if (!erasedAny) {
+    return null;
   }
 
   if (runs.length === 0) {

@@ -449,29 +449,28 @@ export function DashboardPage({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="relative overflow-hidden rounded-2xl border border-border bg-surface p-6 sm:p-7"
+          className="rounded-2xl border border-white/25 bg-surface/82 p-5 shadow-xl backdrop-blur-md sm:p-6 lg:p-7"
         >
-          <div className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
-          <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>AKILAN NOTES Workspace</span>
+                <span>AKILAN NOTES</span>
               </div>
               <h1 className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {getGreeting()} — ready to capture ideas?
               </h1>
               <p className="mt-1.5 text-sm text-fg-muted">
-                Organize unlimited notebooks, nested folders, tags, and pages
-                locally in IndexedDB. Click any notebook or note to manage its
-                pages.
+                Organize unlimited notebooks, nested folders, tags, PDFs, and
+                pages locally in IndexedDB with cloud storage ready for 500
+                GB+.
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onCreateNotebook()}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover"
                 >
                   <Plus className="h-4 w-4" />
                   New Notebook
@@ -479,7 +478,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={() => onCreateNote()}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-fg transition hover:border-border-strong hover:bg-surface-muted"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface/90 px-4 py-2.5 text-sm font-medium text-fg transition hover:border-border-strong hover:bg-surface-muted"
                 >
                   <FilePlus2 className="h-4 w-4" />
                   Quick Note
@@ -487,7 +486,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={onImportPdf}
-                  className="inkflow-touch-target inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-fg transition hover:border-border-strong hover:bg-surface-muted"
+                  className="inkflow-touch-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface/90 px-4 py-2.5 text-sm font-medium text-fg transition hover:border-border-strong hover:bg-surface-muted"
                 >
                   <Upload className="h-4 w-4" />
                   Import PDF
@@ -495,7 +494,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={onImportImage}
-                  className="inkflow-touch-target inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-fg transition hover:border-border-strong hover:bg-surface-muted"
+                  className="inkflow-touch-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface/90 px-4 py-2.5 text-sm font-medium text-fg transition hover:border-border-strong hover:bg-surface-muted"
                 >
                   <ImagePlus className="h-4 w-4 text-accent" />
                   Import Image
@@ -504,7 +503,7 @@ export function DashboardPage({
                   <button
                     type="button"
                     onClick={onSeedSampleData}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent transition hover:opacity-90"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent transition hover:opacity-90"
                   >
                     <Sparkles className="h-4 w-4" />
                     Load Sample Workspace
@@ -513,23 +512,23 @@ export function DashboardPage({
               </div>
             </div>
 
-            <div className="w-full lg:max-w-sm">
+            <div className="w-full space-y-2.5 lg:max-w-sm">
               <StorageWidget compact />
-              <div className="mt-3 grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-xl border border-border bg-bg/60 px-3 py-2.5">
-                  <div className="text-lg font-bold text-fg">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-border bg-surface/85 px-2.5 py-2 backdrop-blur-sm">
+                  <div className="text-base font-bold text-fg sm:text-lg">
                     {activeNotebooks.length}
                   </div>
                   <div className="text-[11px] text-fg-subtle">Notebooks</div>
                 </div>
-                <div className="rounded-xl border border-border bg-bg/60 px-3 py-2.5">
-                  <div className="text-lg font-bold text-fg">
+                <div className="rounded-xl border border-border bg-surface/85 px-2.5 py-2 backdrop-blur-sm">
+                  <div className="text-base font-bold text-fg sm:text-lg">
                     {folders.length}
                   </div>
                   <div className="text-[11px] text-fg-subtle">Folders</div>
                 </div>
-                <div className="rounded-xl border border-border bg-bg/60 px-3 py-2.5">
-                  <div className="text-lg font-bold text-fg">
+                <div className="rounded-xl border border-border bg-surface/85 px-2.5 py-2 backdrop-blur-sm">
+                  <div className="text-base font-bold text-fg sm:text-lg">
                     {activeNotes.length}
                   </div>
                   <div className="text-[11px] text-fg-subtle">Notes</div>
@@ -551,29 +550,29 @@ export function DashboardPage({
           />
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/20 bg-surface/80 px-4 py-3 backdrop-blur-md">
               {renderTagFilterStrip()}
               {renderToolbar(true)}
             </div>
 
             <section className="space-y-4">
               <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4.5 w-4.5 text-accent" />
-                  <h2 className="text-base font-semibold text-fg">
+                <div className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 backdrop-blur-sm">
+                  <Clock className="h-4 w-4 text-amber-300" />
+                  <h2 className="text-sm font-semibold text-white">
                     Recently Opened
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveRoute('recent')}
-                  className="cursor-pointer text-xs font-semibold text-accent hover:underline"
+                  className="cursor-pointer rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/60"
                 >
                   View all
                 </button>
               </div>
               {recentlyOpened.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-subtle">
+                <p className="rounded-xl border border-dashed border-white/30 bg-surface/80 p-6 text-center text-sm text-fg-subtle backdrop-blur-md">
                   No items match your current filter.
                 </p>
               ) : (
@@ -584,16 +583,16 @@ export function DashboardPage({
             {recentNotebooks.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="h-4.5 w-4.5 text-accent" />
-                    <h2 className="text-base font-semibold text-fg">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 backdrop-blur-sm">
+                    <BookOpen className="h-4 w-4 text-amber-300" />
+                    <h2 className="text-sm font-semibold text-white">
                       Recent Notebooks
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveRoute('notebooks')}
-                    className="cursor-pointer text-xs font-semibold text-accent hover:underline"
+                    className="cursor-pointer rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/60"
                   >
                     Browse notebooks
                   </button>
@@ -605,16 +604,16 @@ export function DashboardPage({
             {recentNotes.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4.5 w-4.5 text-accent" />
-                    <h2 className="text-base font-semibold text-fg">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 backdrop-blur-sm">
+                    <FileText className="h-4 w-4 text-amber-300" />
+                    <h2 className="text-sm font-semibold text-white">
                       Recent Notes
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => onCreateNote()}
-                    className="cursor-pointer text-xs font-semibold text-accent hover:underline"
+                    className="cursor-pointer rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/60"
                   >
                     + New note
                   </button>

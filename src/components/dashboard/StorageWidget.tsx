@@ -49,7 +49,7 @@ export function StorageWidget({ compact = false }: StorageWidgetProps) {
 
   return (
     <div
-      className={`rounded-2xl border bg-surface ${
+      className={`rounded-2xl border bg-surface/90 backdrop-blur-md ${
         isCritical
           ? 'border-rose-500/50'
           : hasWarning
