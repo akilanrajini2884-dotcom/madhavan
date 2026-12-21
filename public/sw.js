@@ -1,12 +1,14 @@
 /*
  * AKILAN NOTES Service Worker
- * - Offline app shell & static assets (JS, CSS, KaTeX, PDF worker, icons)
- * - Google Fonts caching (Caveat, Patrick Hand, Dancing Script, Kalam, Shadows Into Light, Noto Sans Tamil)
+ * - Build-stamped cache key (injected automatically by Vite on every deploy)
+ * - Calls self.skipWaiting() on install + self.clients.claim() on activate
+ * - Network-first for index.html / navigations (with offline fallback)
+ * - Stale-while-revalidate for /trios.jpg, images & Google Fonts
+ * - Cache-first for immutable hashed Vite JS/CSS/font bundles
  * - NEVER caches /api, Gemini OCR endpoints, or Supabase requests
- * - Supports SKIP_WAITING handshake for fresh Vercel deployment update banner
  */
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = '__BUILD_VERSION__';
 const SHELL_CACHE = `inkflow-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `inkflow-assets-${CACHE_VERSION}`;
 const FONTS_CACHE = `inkflow-fonts-${CACHE_VERSION}`;
@@ -38,12 +40,18 @@ function isFontRequest(url) {
   );
 }
 
+function isImmutableHashedAsset(url) {
+  // Vite emits content-hashed JS/CSS/font files inside /assets/
+  return url.pathname.includes('/assets/');
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
       .then((cache) => cache.addAll(PRECACHE_URLS))
-      .catch(() => undefined),
+      .catch(() => undefined)
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -59,7 +67,16 @@ self.addEventListener('activate', (event) => {
             .map((key) => caches.delete(key)),
         ),
       )
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(async () => {
+        const clientList = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        for (const client of clientList) {
+          client.postMessage({ type: 'SW_UPDATED', version: CACHE_VERSION });
+        }
+      }),
   );
 });
 
@@ -114,10 +131,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML Navigation: Network-first so Vercel deploys stay fresh, fallback to cached app shell offline
-  if (request.mode === 'navigate') {
+  // HTML Navigation & index.html: Network-first (no-store) so new Vercel deploys load immediately
+  if (request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request.url, { cache: 'no-store', credentials: 'same-origin' }))
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -133,11 +150,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets (JS, CSS, KaTeX woff2, pdf.worker.mjs, images): cache-first with background refresh
+  // Never cache sw.js or manifest in the assets cache
+  if (url.origin === self.location.origin && url.pathname.endsWith('/sw.js')) {
+    event.respondWith(fetch(new Request(request.url, { cache: 'no-store' })));
+    return;
+  }
+
+  // Same-origin static assets:
+  // - Hashed /assets/* bundles: cache-first (old versions purged on activate)
+  // - Images (including /trios.jpg), icons, manifest: stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.open(ASSETS_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
+
+        if (isImmutableHashedAsset(url) && cached) {
+          return cached;
+        }
+
         const networkFetch = fetch(request)
           .then((response) => {
             if (response && response.ok) {
@@ -146,6 +176,7 @@ self.addEventListener('fetch', (event) => {
             return response;
           })
           .catch(() => cached);
+
         return cached || networkFetch;
       }),
     );

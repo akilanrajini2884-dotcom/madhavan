@@ -23,14 +23,23 @@ export function isIosOrIpadOsSafari(): boolean {
   return isIosDevice && isSafari;
 }
 
-type UpdateCallback = (registration: ServiceWorkerRegistration) => void;
+type UpdateCallback = (registration: ServiceWorkerRegistration | null) => void;
 
 const updateListeners = new Set<UpdateCallback>();
 let pendingRegistration: ServiceWorkerRegistration | null = null;
+let updateReady = false;
+
+const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000; // Check every 5 minutes while open
+
+function notifyUpdateAvailable(registration: ServiceWorkerRegistration | null): void {
+  updateReady = true;
+  if (registration) pendingRegistration = registration;
+  updateListeners.forEach((cb) => cb(pendingRegistration));
+}
 
 export function subscribeToServiceWorkerUpdate(cb: UpdateCallback): () => void {
   updateListeners.add(cb);
-  if (pendingRegistration) cb(pendingRegistration);
+  if (updateReady) cb(pendingRegistration);
   return () => {
     updateListeners.delete(cb);
   };
@@ -38,11 +47,11 @@ export function subscribeToServiceWorkerUpdate(cb: UpdateCallback): () => void {
 
 export function applyServiceWorkerUpdate(registration: ServiceWorkerRegistration | null): void {
   const waiting = registration?.waiting ?? pendingRegistration?.waiting;
-  if (!waiting) {
-    window.location.reload();
-    return;
+  if (waiting) {
+    waiting.postMessage({ type: 'SKIP_WAITING' });
   }
-  waiting.postMessage({ type: 'SKIP_WAITING' });
+  // Force fresh reload into the latest build cleanly
+  window.location.reload();
 }
 
 export function registerServiceWorker(): void {
@@ -54,20 +63,28 @@ export function registerServiceWorker(): void {
     return;
   }
 
-  let refreshing = false;
+  // Only show update banners when replacing an already-controlled app session
+  const hadInitialController = Boolean(navigator.serviceWorker.controller);
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
-    refreshing = true;
-    window.location.reload();
+    if (!hadInitialController) return;
+    notifyUpdateAvailable(pendingRegistration);
+  });
+
+  navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+    if (event.data && event.data.type === 'SW_UPDATED' && hadInitialController) {
+      notifyUpdateAvailable(pendingRegistration);
+    }
   });
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('./sw.js', { scope: './' })
+      .register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((registration) => {
-        if (registration.waiting) {
-          pendingRegistration = registration;
-          updateListeners.forEach((cb) => cb(registration));
+        pendingRegistration = registration;
+
+        if (registration.waiting && hadInitialController) {
+          notifyUpdateAvailable(registration);
         }
 
         registration.addEventListener('updatefound', () => {
@@ -78,11 +95,28 @@ export function registerServiceWorker(): void {
               installing.state === 'installed' &&
               navigator.serviceWorker.controller
             ) {
-              pendingRegistration = registration;
-              updateListeners.forEach((cb) => cb(registration));
+              notifyUpdateAvailable(registration);
             }
           });
         });
+
+        const checkForUpdates = () => {
+          if (navigator.onLine) {
+            void registration.update().catch(() => undefined);
+          }
+        };
+
+        // Check immediately when returning to the app on phone / tablet
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            checkForUpdates();
+          }
+        });
+        window.addEventListener('online', checkForUpdates);
+        window.setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL_MS);
+
+        // Kick off an immediate freshness check after initial load
+        checkForUpdates();
       })
       .catch((err) => {
         console.warn('AKILAN NOTES SW registration skipped:', err);
