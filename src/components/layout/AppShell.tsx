@@ -184,8 +184,9 @@ export function AppShell({
             alt=""
             className="h-full w-full object-cover object-top"
           />
-          <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px]" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/30 to-black/60" />
+          <div className="absolute inset-0 bg-[#070714]/55 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,rgba(139,61,255,0.28),transparent_42%),radial-gradient(circle_at_85%_85%,rgba(101,217,14,0.10),transparent_40%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#070714]/45 via-[#0e0f21]/35 to-[#070714]/82" />
         </div>
       )}
 
@@ -382,7 +383,7 @@ export function AppShell({
             <button
               type="button"
               onClick={onCreateNotebook}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover focus:ring-2 focus:ring-ring focus:outline-none"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-lime px-3 py-2 text-xs font-bold text-lime-fg shadow-xs transition hover:bg-lime-hover focus:ring-2 focus:ring-ring focus:outline-none"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">New Notebook</span>

@@ -467,54 +467,51 @@ export function computeAlignedConvertedBox(params: {
   if (ruled) {
     // Match font height cleanly to the ruled line spacing
     fontSize = Math.round(
-      Math.max(13, Math.min(30, ruled.step * (isTamil ? 0.66 : 0.78))),
+      Math.max(13, Math.min(28, ruled.step * (isTamil ? 0.64 : 0.74))),
     );
     lineHeight = isMultiline
       ? Number((ruled.step / fontSize).toFixed(3))
-      : 1.05;
+      : 1.0;
 
-    // Estimate the bottom baseline of the first written line
-    const approxFirstBaseline = isMultiline
-      ? rawMinY + (rawHeight / lineCount) * 0.85
-      : rawMaxY;
-
-    const nearestIdx = Math.round(
-      (approxFirstBaseline - ruled.startY) / ruled.step,
+    // Use the vertical CENTER of the first written row so tall descenders
+    // (g, y, p, j, ழ, etc.) never cause Math.round() to jump to the NEXT line.
+    const rawCenterY = isMultiline
+      ? rawMinY + (rawHeight / lineCount) * 0.5
+      : (rawMinY + rawMaxY) * 0.5;
+    const firstRowMidOffset = ruled.step * 0.5;
+    const rowIdx = Math.round(
+      (rawCenterY - (ruled.startY - firstRowMidOffset)) / ruled.step,
     );
-    const nearestLineY = ruled.startY + nearestIdx * ruled.step;
-    const withinSnap =
-      nearestLineY >= ruled.startY - 2 &&
-      nearestLineY <= ruled.endY + 2 &&
-      approxFirstBaseline - nearestLineY <= ruled.step * 0.45 &&
-      nearestLineY - approxFirstBaseline <= ruled.step * 0.65;
+    const snappedLineY = ruled.startY + rowIdx * ruled.step;
+    const withinSheet =
+      snappedLineY >= ruled.startY - 2 && snappedLineY <= ruled.endY + 2;
 
-    const targetBaselineY = withinSnap ? nearestLineY : approxFirstBaseline;
-    const baselineOffset =
-      fontSize * ((lineHeight - 1) / 2 + ascenderRatio) + borderTopPx;
+    const targetBaselineY = withinSheet ? snappedLineY : rawCenterY + fontSize * 0.35;
+    // Place the text baseline directly on `targetBaselineY` without adding an extra line height
+    const baselineOffset = fontSize * ascenderRatio + borderTopPx;
     y = Math.max(2, targetBaselineY - baselineOffset);
   } else {
     const perLineHeight = rawHeight / lineCount;
     fontSize = Math.round(
       Math.max(15, Math.min(34, perLineHeight * (isTamil ? 0.64 : 0.74))),
     );
-    lineHeight = isMultiline ? (isTamil ? 1.28 : 1.18) : 1.05;
-    const approxFirstBaseline = isMultiline
-      ? rawMinY + perLineHeight * 0.85
-      : rawMaxY;
-    const baselineOffset =
-      fontSize * ((lineHeight - 1) / 2 + ascenderRatio) + borderTopPx;
-    y = Math.max(4, approxFirstBaseline - baselineOffset);
+    lineHeight = isMultiline ? (isTamil ? 1.24 : 1.16) : 1.0;
+    const rawCenterY = isMultiline
+      ? rawMinY + perLineHeight * 0.5
+      : (rawMinY + rawMaxY) * 0.5;
+    // Anchor directly to the vertical center of the original ink stroke bbox
+    y = Math.max(4, rawCenterY - (fontSize * lineHeight) * 0.5 - borderTopPx);
   }
 
-  const singleLineHeight = Math.ceil(fontSize * lineHeight + 2);
+  const singleLineHeight = Math.round(fontSize * lineHeight + 2);
   const height = isMultiline
-    ? Math.max(singleLineHeight * lineCount, Math.ceil(rawHeight + 4))
+    ? Math.max(singleLineHeight * lineCount, Math.round(rawHeight + 2))
     : singleLineHeight;
 
   return {
-    x: Math.max(8, rawMinX),
-    y: Math.round(y * 10) / 10,
-    width: Math.max(120, Math.min(620, Math.ceil(rawWidth + 36))),
+    x: Math.max(8, Math.round(rawMinX)),
+    y: Math.round(y),
+    width: Math.max(120, Math.min(620, Math.round(rawWidth + 32))),
     height,
     fontSize,
     lineHeight,

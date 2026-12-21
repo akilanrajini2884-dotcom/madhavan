@@ -449,7 +449,7 @@ export function DashboardPage({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="rounded-2xl border border-white/25 bg-surface/82 p-5 shadow-xl backdrop-blur-md sm:p-6 lg:p-7"
+          className="rounded-2xl border border-white/10 bg-surface/85 p-5 shadow-2xl backdrop-blur-md sm:p-6 lg:p-7"
         >
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl">
@@ -470,7 +470,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={() => onCreateNotebook()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-lime px-4 py-2.5 text-sm font-bold text-lime-fg shadow-sm transition hover:bg-lime-hover"
                 >
                   <Plus className="h-4 w-4" />
                   New Notebook
@@ -515,19 +515,21 @@ export function DashboardPage({
             <div className="w-full space-y-2.5 lg:max-w-sm">
               <StorageWidget compact />
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl border border-border bg-surface/85 px-2.5 py-2 backdrop-blur-sm">
-                  <div className="text-base font-bold text-fg sm:text-lg">
+                <div className="rounded-xl border border-white/10 bg-lime px-2.5 py-2 shadow-sm">
+                  <div className="text-base font-extrabold text-lime-fg sm:text-lg">
                     {activeNotebooks.length}
                   </div>
-                  <div className="text-[11px] text-fg-subtle">Notebooks</div>
+                  <div className="text-[11px] font-semibold text-lime-fg/80">
+                    Notebooks
+                  </div>
                 </div>
-                <div className="rounded-xl border border-border bg-surface/85 px-2.5 py-2 backdrop-blur-sm">
-                  <div className="text-base font-bold text-fg sm:text-lg">
+                <div className="rounded-xl border border-white/10 bg-surface-muted/90 px-2.5 py-2 backdrop-blur-sm">
+                  <div className="text-base font-bold text-accent sm:text-lg">
                     {folders.length}
                   </div>
                   <div className="text-[11px] text-fg-subtle">Folders</div>
                 </div>
-                <div className="rounded-xl border border-border bg-surface/85 px-2.5 py-2 backdrop-blur-sm">
+                <div className="rounded-xl border border-white/10 bg-surface-muted/90 px-2.5 py-2 backdrop-blur-sm">
                   <div className="text-base font-bold text-fg sm:text-lg">
                     {activeNotes.length}
                   </div>
@@ -558,7 +560,7 @@ export function DashboardPage({
             <section className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 backdrop-blur-sm">
-                  <Clock className="h-4 w-4 text-amber-300" />
+                  <Clock className="h-4 w-4 text-lime" />
                   <h2 className="text-sm font-semibold text-white">
                     Recently Opened
                   </h2>
@@ -584,7 +586,7 @@ export function DashboardPage({
               <section className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 backdrop-blur-sm">
-                    <BookOpen className="h-4 w-4 text-amber-300" />
+                    <BookOpen className="h-4 w-4 text-lime" />
                     <h2 className="text-sm font-semibold text-white">
                       Recent Notebooks
                     </h2>
@@ -605,7 +607,7 @@ export function DashboardPage({
               <section className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 backdrop-blur-sm">
-                    <FileText className="h-4 w-4 text-amber-300" />
+                    <FileText className="h-4 w-4 text-lime" />
                     <h2 className="text-sm font-semibold text-white">
                       Recent Notes
                     </h2>

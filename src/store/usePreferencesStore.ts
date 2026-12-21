@@ -34,7 +34,7 @@ export const ACCENT_PRESETS: Array<{
   { id: 'rose', label: 'Rose', swatch: '#e11d48' },
   { id: 'amber', label: 'Amber', swatch: '#d97706' },
   { id: 'sky', label: 'Sky', swatch: '#0284c7' },
-  { id: 'violet', label: 'Violet', swatch: '#7c3aed' },
+  { id: 'violet', label: 'Violet', swatch: '#8b5cf6' },
 ];
 
 const VALID_ROUTES = new Set<NavRoute>([
@@ -59,21 +59,19 @@ export function parseRouteFromHash(hash: string): NavRoute {
 }
 
 function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   const saved = window.localStorage.getItem('inkflow-theme');
   if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
+  return 'dark';
 }
 
 function getInitialAccent(): AccentPreset {
-  if (typeof window === 'undefined') return 'indigo';
+  if (typeof window === 'undefined') return 'violet';
   const saved = window.localStorage.getItem('inkflow-accent');
   if (ACCENT_PRESETS.some((preset) => preset.id === saved)) {
     return saved as AccentPreset;
   }
-  return 'indigo';
+  return 'violet';
 }
 
 interface PreferencesState {

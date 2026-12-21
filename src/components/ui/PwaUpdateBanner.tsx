@@ -37,7 +37,7 @@ export function PwaUpdateBanner() {
         <button
           type="button"
           onClick={() => applyServiceWorkerUpdate(registration)}
-          className="inkflow-touch-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 font-semibold text-accent-fg shadow-xs hover:bg-accent-hover"
+          className="inkflow-touch-target inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-lime px-3.5 py-2 font-bold text-lime-fg shadow-xs hover:bg-lime-hover"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Update Now

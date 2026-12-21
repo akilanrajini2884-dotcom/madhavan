@@ -6,6 +6,8 @@ export function getPaperTemplateStyle(
   template: PaperTemplate,
   bgColor = '#ffffff',
   config?: PageTemplateConfig,
+  pageWidth = 794,
+  pageHeight = 1123,
 ): CSSProperties {
   if (template === 'custom' && config?.backgroundImage) {
     return {
@@ -17,7 +19,13 @@ export function getPaperTemplateStyle(
     };
   }
 
-  const url = buildTemplateDataUrl(template, 794, 1123, bgColor, config);
+  const url = buildTemplateDataUrl(
+    template,
+    pageWidth,
+    pageHeight,
+    bgColor,
+    config,
+  );
   return {
     backgroundColor: bgColor,
     backgroundImage: `url("${url}")`,

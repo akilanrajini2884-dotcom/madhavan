@@ -126,6 +126,29 @@ interface TransformSession {
 
 const PALM_REJECTION_WINDOW_MS = 850;
 
+function rectIntersectsCircle(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  cx: number,
+  cy: number,
+  radius: number,
+): boolean {
+  const closestX = Math.max(x, Math.min(cx, x + width));
+  const closestY = Math.max(y, Math.min(cy, y + height));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy <= radius * radius;
+}
+
+interface PinchSession {
+  startDist: number;
+  startZoom: number;
+  startWorldX: number;
+  startWorldY: number;
+}
+
 export function CanvasStage({
   pageId,
   pageIndex,
@@ -159,6 +182,7 @@ export function CanvasStage({
   activeTextBlockId,
   onActivateTextBlock,
   onUpdateTextBlock,
+  onUpdateTextBlocks,
   onDeleteTextBlock,
   onPushHistory,
   onUpdateStrokes,
@@ -237,7 +261,15 @@ export function CanvasStage({
   const transformRef = useRef<TransformSession | null>(null);
   const strokesRef = useRef(strokes);
   const shapesRef = useRef(shapes);
+  const textBlocksRef = useRef(textBlocks);
   const eraserHistoryPushedRef = useRef(false);
+  const eraserDirtyTextRef = useRef(false);
+  // Multi-touch tracking for smooth 2-finger pinch-to-zoom & pan
+  const activePointersRef = useRef<
+    Map<number, { x: number; y: number; pointerType: string }>
+  >(new Map());
+  const pinchSessionRef = useRef<PinchSession | null>(null);
+  const suppressUntilAllUpRef = useRef(false);
 
   useEffect(() => {
     strokesRef.current = strokes;
@@ -246,6 +278,10 @@ export function CanvasStage({
   useEffect(() => {
     shapesRef.current = shapes;
   }, [shapes]);
+
+  useEffect(() => {
+    textBlocksRef.current = textBlocks;
+  }, [textBlocks]);
 
   // Observe container size
   useEffect(() => {
@@ -428,10 +464,45 @@ export function CanvasStage({
   };
 
   // Run eraser pass at world coordinate
-  // Converted text blocks stay protected from accidental stroke-erasing and are
-  // removed intentionally via the Converted box Erase button.
+  // Supports erasing raw ink (partial/pixel clipping or whole stroke), shapes, AND
+  // converted text blocks (synced to Undo/Redo history and Dexie auto-save).
   const applyEraserAt = useCallback(
     (wx: number, wy: number) => {
+      const hitTextBlocks = textBlocksRef.current.filter(
+        (b) =>
+          (b.displayMode ?? 'converted') !== 'original' &&
+          rectIntersectsCircle(b.x, b.y, b.width, b.height, wx, wy, eraserSize),
+      );
+      if (hitTextBlocks.length > 0 && onUpdateTextBlocks) {
+        if (!eraserHistoryPushedRef.current) {
+          onPushHistory();
+          eraserHistoryPushedRef.current = true;
+        }
+        const hitIds = new Set(hitTextBlocks.map((b) => b.id));
+        const linkedStrokeIds = new Set<string>();
+        for (const b of hitTextBlocks) {
+          for (const sid of b.linkedStrokeIds ?? b.sourceStrokeIds) {
+            linkedStrokeIds.add(sid);
+          }
+        }
+        const nextBlocks = textBlocksRef.current.filter((b) => !hitIds.has(b.id));
+        textBlocksRef.current = nextBlocks;
+        eraserDirtyTextRef.current = true;
+        onUpdateTextBlocks(nextBlocks, false);
+        if (activeTextBlockId && hitIds.has(activeTextBlockId)) {
+          onActivateTextBlock(null);
+        }
+        if (linkedStrokeIds.size > 0) {
+          const nextStrokes = strokesRef.current.filter(
+            (s) => !linkedStrokeIds.has(s.id),
+          );
+          if (nextStrokes.length !== strokesRef.current.length) {
+            strokesRef.current = nextStrokes;
+            onUpdateStrokes(nextStrokes, false);
+          }
+        }
+      }
+
       if (eraserMode === 'object') {
         const hit = shapesRef.current.some((sh) =>
           shapeIntersectsCircle(sh, wx, wy, eraserSize),
@@ -487,7 +558,16 @@ export function CanvasStage({
         onUpdateStrokes(nextStrokes, false);
       }
     },
-    [eraserMode, eraserSize, onPushHistory, onUpdateShapes, onUpdateStrokes],
+    [
+      eraserMode,
+      eraserSize,
+      activeTextBlockId,
+      onActivateTextBlock,
+      onPushHistory,
+      onUpdateShapes,
+      onUpdateStrokes,
+      onUpdateTextBlocks,
+    ],
   );
 
   const selectedBBox = useMemo(() => {
@@ -541,6 +621,68 @@ export function CanvasStage({
   }, [strokes, textBlocks]);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // Track touch pointers for seamless 2-finger pinch-to-zoom & pan
+    if (event.pointerType === 'touch') {
+      activePointersRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+        pointerType: event.pointerType,
+      });
+
+      if (activePointersRef.current.size >= 2) {
+        // Cancel any in-progress 1-finger stroke / eraser / lasso so zero stray dots appear
+        isDrawingRef.current = false;
+        activePointsRef.current = [];
+        isErasingRef.current = false;
+        isLassoingRef.current = false;
+        lassoPointsRef.current = [];
+        isPanningRef.current = false;
+        panStartRef.current = null;
+        if (draftShapeRef.current) {
+          draftShapeRef.current = null;
+          setDraftShape(null);
+        }
+        if (eraserHistoryPushedRef.current) {
+          onUpdateStrokes(strokesRef.current, true);
+          onUpdateShapes(shapesRef.current, true);
+          if (eraserDirtyTextRef.current && onUpdateTextBlocks) {
+            onUpdateTextBlocks(textBlocksRef.current, true);
+          }
+          eraserHistoryPushedRef.current = false;
+          eraserDirtyTextRef.current = false;
+        }
+        drawOverlay(null);
+
+        const pts = Array.from(activePointersRef.current.values());
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect && pts.length >= 2) {
+          const dist = Math.max(
+            10,
+            Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+          );
+          const midScreenX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+          const midScreenY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+          pinchSessionRef.current = {
+            startDist: dist,
+            startZoom: zoom,
+            startWorldX: (midScreenX - stageOriginX) / zoom,
+            startWorldY: (midScreenY - stageOriginY) / zoom,
+          };
+          suppressUntilAllUpRef.current = true;
+        }
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore pointer capture errors on synthetic touch events
+        }
+        return;
+      }
+
+      if (suppressUntilAllUpRef.current) {
+        return;
+      }
+    }
+
     if (shouldRejectPalm(event.pointerType)) return;
     if (activeTextBlockId) onActivateTextBlock(null);
     if (activeTool === 'image' || activeTool === 'pdf-annotate') {
@@ -629,6 +771,47 @@ export function CanvasStage({
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      event.pointerType === 'touch' &&
+      activePointersRef.current.has(event.pointerId)
+    ) {
+      activePointersRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+        pointerType: event.pointerType,
+      });
+    }
+
+    // Active 2-finger pinch-to-zoom (0.5x to 4x) & simultaneous pan
+    if (pinchSessionRef.current && activePointersRef.current.size >= 2) {
+      const rect = containerRef.current?.getBoundingClientRect();
+      const pts = Array.from(activePointersRef.current.values());
+      if (rect && pts.length >= 2) {
+        const session = pinchSessionRef.current;
+        const newDist = Math.max(
+          10,
+          Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+        );
+        const rawZoom = session.startZoom * (newDist / session.startDist);
+        const nextZoom = Math.max(0.5, Math.min(4, rawZoom));
+        const midScreenX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+        const midScreenY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+        const baseOffsetX = (stageSize.width - pageWidth * nextZoom) * 0.5;
+        const baseOffsetY = infiniteCanvas
+          ? (stageSize.height - pageHeight * nextZoom) * 0.5
+          : 36;
+        const nextPanX = midScreenX - baseOffsetX - session.startWorldX * nextZoom;
+        const nextPanY = midScreenY - baseOffsetY - session.startWorldY * nextZoom;
+        setZoom(Number(nextZoom.toFixed(3)));
+        setPan(nextPanX, nextPanY);
+      }
+      return;
+    }
+
+    if (event.pointerType === 'touch' && suppressUntilAllUpRef.current) {
+      return;
+    }
+
     if (shouldRejectPalm(event.pointerType)) return;
 
     const worldPt = toWorldPoint(event.clientX, event.clientY);
@@ -806,6 +989,19 @@ export function CanvasStage({
   };
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') {
+      activePointersRef.current.delete(event.pointerId);
+      if (activePointersRef.current.size < 2) {
+        pinchSessionRef.current = null;
+      }
+      if (suppressUntilAllUpRef.current) {
+        if (activePointersRef.current.size === 0) {
+          suppressUntilAllUpRef.current = false;
+        }
+        return;
+      }
+    }
+
     if (transformRef.current) {
       const session = transformRef.current;
       transformRef.current = null;
@@ -876,8 +1072,12 @@ export function CanvasStage({
       if (eraserHistoryPushedRef.current) {
         onUpdateStrokes(strokesRef.current, true);
         onUpdateShapes(shapesRef.current, true);
+        if (eraserDirtyTextRef.current && onUpdateTextBlocks) {
+          onUpdateTextBlocks(textBlocksRef.current, true);
+        }
       }
       eraserHistoryPushedRef.current = false;
+      eraserDirtyTextRef.current = false;
       drawOverlay(cursorPos);
       return;
     }
@@ -993,8 +1193,15 @@ export function CanvasStage({
             : 'cursor-crosshair';
 
   const paperStyle = useMemo(
-    () => getPaperTemplateStyle(template, templateColor ?? '#ffffff', templateConfig),
-    [template, templateColor, templateConfig],
+    () =>
+      getPaperTemplateStyle(
+        template,
+        templateColor ?? '#ffffff',
+        templateConfig,
+        pageWidth,
+        pageHeight,
+      ),
+    [template, templateColor, templateConfig, pageWidth, pageHeight],
   );
 
   return (
@@ -1501,15 +1708,21 @@ export function CanvasStage({
 
         <button
           type="button"
-          onClick={() => setZoom(Math.max(0.25, zoom - 0.15))}
+          onClick={() => setZoom(Math.max(0.5, zoom - 0.15))}
           aria-label="Zoom out"
           className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-muted hover:text-fg"
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
-        <span className="w-11 text-center text-xs font-semibold text-fg">
+        <button
+          type="button"
+          onClick={resetViewport}
+          title="Tap to reset zoom & pan to 100%"
+          aria-label="Reset zoom to 100%"
+          className="min-w-12 cursor-pointer rounded-md px-1.5 py-0.5 text-center text-xs font-bold text-lime transition hover:bg-surface-muted"
+        >
           {Math.round(zoom * 100)}%
-        </span>
+        </button>
         <button
           type="button"
           onClick={() => setZoom(Math.min(4, zoom + 0.15))}

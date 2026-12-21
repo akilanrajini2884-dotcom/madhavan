@@ -10,12 +10,15 @@
  */
 
 :root {
-  /* Brand / Accent defaults (Indigo) */
-  --inkflow-accent: #4f46e5;
-  --inkflow-accent-hover: #4338ca;
-  --inkflow-accent-soft: #eef2ff;
+  /* Brand / Accent defaults (Electric Purple/Violet + Neon Lime highlight) */
+  --inkflow-accent: #8b5cf6;
+  --inkflow-accent-hover: #7c3aed;
+  --inkflow-accent-soft: #f5f3ff;
   --inkflow-accent-foreground: #ffffff;
-  --inkflow-ring: #6366f1;
+  --inkflow-lime: #65d90e;
+  --inkflow-lime-hover: #7ae619;
+  --inkflow-lime-fg: #070714;
+  --inkflow-ring: #a855f7;
 
   /* Light mode surfaces & inks */
   --inkflow-bg: #f8fafc;
@@ -27,7 +30,7 @@
   --inkflow-text-muted: #475569;
   --inkflow-text-subtle: #64748b;
 
-  /* Paper & Canvas defaults */
+  /* Paper & Canvas defaults (always crisp readable paper) */
   --inkflow-paper: #ffffff;
   --inkflow-paper-grid: #e2e8f0;
 
@@ -42,19 +45,20 @@
 }
 
 .dark {
-  --inkflow-bg: #0b1120;
-  --inkflow-surface: #111827;
-  --inkflow-surface-muted: #1e293b;
-  --inkflow-border: #1e293b;
-  --inkflow-border-strong: #334155;
-  --inkflow-text: #f1f5f9;
+  /* Deep Midnight Navy-Black & Slate-Indigo Dashboard Palette */
+  --inkflow-bg: #070714;
+  --inkflow-surface: #131426;
+  --inkflow-surface-muted: #17192e;
+  --inkflow-border: rgba(255, 255, 255, 0.07);
+  --inkflow-border-strong: rgba(139, 92, 246, 0.35);
+  --inkflow-text: #f8fafc;
   --inkflow-text-muted: #cbd5e1;
   --inkflow-text-subtle: #94a3b8;
 
   --inkflow-paper: #161f30;
   --inkflow-paper-grid: #243044;
 
-  --inkflow-accent-soft: color-mix(in srgb, var(--inkflow-accent) 22%, transparent);
+  --inkflow-accent-soft: color-mix(in srgb, var(--inkflow-accent) 20%, transparent);
 }
 
 /* Customizable accent presets */
@@ -89,10 +93,10 @@
   --inkflow-ring: #0ea5e9;
 }
 :root[data-accent="violet"] {
-  --inkflow-accent: #7c3aed;
-  --inkflow-accent-hover: #6d28d9;
+  --inkflow-accent: #8b5cf6;
+  --inkflow-accent-hover: #a855f7;
   --inkflow-accent-soft: #f5f3ff;
-  --inkflow-ring: #8b5cf6;
+  --inkflow-ring: #a855f7;
 }
 
 .dark[data-accent] {
@@ -113,6 +117,9 @@
   --color-accent-hover: var(--inkflow-accent-hover);
   --color-accent-soft: var(--inkflow-accent-soft);
   --color-accent-fg: var(--inkflow-accent-foreground);
+  --color-lime: var(--inkflow-lime);
+  --color-lime-hover: var(--inkflow-lime-hover);
+  --color-lime-fg: var(--inkflow-lime-fg);
   --color-ring: var(--inkflow-ring);
 
   --color-paper: var(--inkflow-paper);
@@ -139,6 +146,15 @@
 
   html.dark {
     color-scheme: dark;
+  }
+
+  html.dark body {
+    background-color: #070714;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(139, 61, 255, 0.16), transparent 36%),
+      radial-gradient(circle at 88% 85%, rgba(99, 102, 241, 0.12), transparent 40%),
+      linear-gradient(180deg, #070714 0%, #0e0f21 100%);
+    background-attachment: fixed;
   }
 
   body {
