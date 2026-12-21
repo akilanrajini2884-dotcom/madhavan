@@ -85,7 +85,7 @@ export function registerServiceWorker(): void {
         });
       })
       .catch((err) => {
-        console.warn('INKFLOW SW registration skipped:', err);
+        console.warn('AKILAN NOTES SW registration skipped:', err);
       });
   });
 }

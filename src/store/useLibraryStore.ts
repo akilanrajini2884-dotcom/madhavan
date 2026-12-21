@@ -15,6 +15,7 @@ export interface StorageBreakdown {
   totalBytes: number;
   metadataBytes: number;
   canvasBytes: number;
+  blobBytes: number;
   quotaBytes: number;
   counts: {
     folders: number;
@@ -23,6 +24,8 @@ export interface StorageBreakdown {
     pages: number;
     tags: number;
     canvasItems: number;
+    pdfFiles: number;
+    blobAssets: number;
   };
 }
 
@@ -53,6 +56,7 @@ const EMPTY_STORAGE: StorageBreakdown = {
   totalBytes: 0,
   metadataBytes: 0,
   canvasBytes: 0,
+  blobBytes: 0,
   quotaBytes: DEFAULT_FALLBACK_QUOTA_BYTES,
   counts: {
     folders: 0,
@@ -61,6 +65,8 @@ const EMPTY_STORAGE: StorageBreakdown = {
     pages: 0,
     tags: 0,
     canvasItems: 0,
+    pdfFiles: 0,
+    blobAssets: 0,
   },
 };
 
@@ -251,6 +257,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         images,
         textBlocks,
         ocrResults,
+        pdfSources,
+        pdfAnnotations,
+        signatures,
+        blobAssets,
+        blobChunks,
       ] = await Promise.all([
         db.folders.toArray(),
         db.notebooks.toArray(),
@@ -261,6 +272,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         db.images.toArray(),
         db.textBlocks.toArray(),
         db.ocrResults.toArray(),
+        db.pdfSources.toArray(),
+        db.pdfAnnotations.toArray(),
+        db.signatures.toArray(),
+        db.blobAssets.toArray(),
+        db.localBlobChunks.toArray(),
       ]);
 
       const metadataBytes =
@@ -274,7 +290,18 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         estimateObjectBytes(shapes) +
         estimateObjectBytes(images) +
         estimateObjectBytes(textBlocks) +
-        estimateObjectBytes(ocrResults);
+        estimateObjectBytes(ocrResults) +
+        estimateObjectBytes(pdfAnnotations) +
+        estimateObjectBytes(signatures);
+
+      // Count heavy binary buffers directly via byteLength (avoid JSON serialization)
+      let blobBytes = 0;
+      for (const pdf of pdfSources) {
+        blobBytes += pdf.byteLength || pdf.data.byteLength || 0;
+      }
+      for (const chunk of blobChunks) {
+        blobBytes += chunk.byteLength || chunk.data.size || 0;
+      }
 
       let quotaBytes = DEFAULT_FALLBACK_QUOTA_BYTES;
       if (
@@ -293,9 +320,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
       set({
         storage: {
-          totalBytes: metadataBytes + canvasBytes,
+          totalBytes: metadataBytes + canvasBytes + blobBytes,
           metadataBytes,
           canvasBytes,
+          blobBytes,
           quotaBytes,
           counts: {
             folders: folders.length,
@@ -308,7 +336,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
               shapes.length +
               images.length +
               textBlocks.length +
-              ocrResults.length,
+              ocrResults.length +
+              pdfAnnotations.length,
+            pdfFiles: pdfSources.length,
+            blobAssets: blobAssets.length,
           },
         },
       });
@@ -1297,6 +1328,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         db.images,
         db.textBlocks,
         db.ocrResults,
+        db.pdfSources,
+        db.pdfAnnotations,
+        db.signatures,
+        db.blobAssets,
+        db.localBlobChunks,
+        db.uploadSessions,
       ],
       async () => {
         await Promise.all([
@@ -1309,6 +1346,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           db.images.clear(),
           db.textBlocks.clear(),
           db.ocrResults.clear(),
+          db.pdfSources.clear(),
+          db.pdfAnnotations.clear(),
+          db.signatures.clear(),
+          db.blobAssets.clear(),
+          db.localBlobChunks.clear(),
+          db.uploadSessions.clear(),
         ]);
       },
     );

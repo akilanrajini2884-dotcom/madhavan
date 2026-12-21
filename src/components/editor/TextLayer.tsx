@@ -15,6 +15,7 @@ import {
   AlignRight,
   Bold,
   CheckSquare,
+  Eraser,
   Eye,
   GripHorizontal,
   Heading1,
@@ -128,6 +129,7 @@ interface TextBlockCardProps {
   zoom: number;
   stageOriginX: number;
   stageOriginY: number;
+  passthroughPointer?: boolean;
   onActivate: (id: string) => void;
   onUpdate: (block: ConvertedTextBlock, persist?: boolean) => void;
   onDelete: (id: string) => void;
@@ -139,6 +141,7 @@ function TextBlockCard({
   zoom,
   stageOriginX,
   stageOriginY,
+  passthroughPointer = false,
   onActivate,
   onUpdate,
   onDelete,
@@ -192,7 +195,10 @@ function TextBlockCard({
     content: initialHtml,
     editorProps: {
       attributes: {
-        class: 'inkflow-tiptap min-h-[48px] w-full',
+        class:
+          (block.linkedStrokeIds?.length ?? block.sourceStrokeIds.length) > 0
+            ? 'inkflow-tiptap inkflow-tiptap-inline w-full'
+            : 'inkflow-tiptap min-h-[48px] w-full',
       },
     },
     onUpdate: ({ editor: ed }) => {
@@ -207,9 +213,6 @@ function TextBlockCard({
         },
         true,
       );
-    },
-    onFocus: () => {
-      onActivate(blockRef.current.id);
     },
   });
 
@@ -302,11 +305,12 @@ function TextBlockCard({
 
   return (
     <div
+      data-converted-box="true"
       style={{
         left: `${stageOriginX + block.x * zoom}px`,
         top: `${stageOriginY + block.y * zoom}px`,
         width: `${block.width}px`,
-        minHeight: `${block.height}px`,
+        minHeight: hasLinkedStrokes ? `${Math.max(20, block.height)}px` : `${block.height}px`,
         transform: `scale(${zoom}) rotate(${block.rotation}deg)`,
         transformOrigin: '0 0',
         backgroundColor: isShowingOriginal
@@ -314,25 +318,30 @@ function TextBlockCard({
           : (block.backgroundColor ?? 'rgba(255,255,255,0.01)'),
       }}
       onPointerDown={(e) => {
-        e.stopPropagation();
-        onActivate(block.id);
+        // Only keep clicks inside an already-open Converted box from closing it;
+        // do NOT open the toolbar accidentally when tapping/writing near text.
+        if (isActive) {
+          e.stopPropagation();
+        }
       }}
       onWheel={(e) => e.stopPropagation()}
-      className={`group absolute z-20 flex flex-col rounded-xl transition ${
+      className={`absolute z-20 flex flex-col rounded-lg transition ${
+        passthroughPointer && !isActive ? 'pointer-events-none select-none' : ''
+      } ${
         isActive
           ? 'border border-accent bg-surface/85 shadow-lg ring-1 ring-accent/40 backdrop-blur-[2px]'
           : isShowingOriginal
-            ? 'border border-dashed border-accent/50 bg-accent/5'
-            : 'border border-transparent hover:border-border-strong'
+            ? 'border border-dashed border-accent/40 bg-accent/5'
+            : 'border border-transparent'
       }`}
     >
-      {/* Top Drag / Toggle Handle */}
+      {/* Floating toolbar anchored ABOVE the text so opening/closing it NEVER shifts text downward */}
+      {(isActive || isShowingOriginal) && (
       <div
-        className={`flex items-center justify-between gap-1 rounded-t-xl border-b border-border/60 bg-surface/95 px-2 py-1 text-[11px] transition ${
-          isActive || isShowingOriginal
-            ? 'opacity-100'
-            : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100'
-        }`}
+        className="absolute right-0 bottom-full left-0 z-30 mb-1 min-w-[240px] overflow-hidden rounded-xl border border-border bg-surface/98 shadow-xl backdrop-blur-md"
+      >
+      <div
+        className="flex items-center justify-between gap-1 border-b border-border/60 bg-surface/95 px-2 py-1 text-[11px]"
       >
         <button
           type="button"
@@ -366,7 +375,7 @@ function TextBlockCard({
               {isShowingOriginal ? (
                 <>
                   <Eye className="h-3 w-3" />
-                  Show Converted Text
+                  Show Text
                 </>
               ) : (
                 <>
@@ -376,6 +385,17 @@ function TextBlockCard({
               )}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => onDelete(block.id)}
+            title="Erase this converted text (Undo restores it)"
+            aria-label="Erase converted text"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-500 hover:bg-rose-500/20"
+          >
+            <Eraser className="h-3 w-3" />
+            <span>Erase</span>
+          </button>
 
           <button
             type="button"
@@ -777,6 +797,8 @@ function TextBlockCard({
           ))}
         </div>
       )}
+      </div>
+      )}
 
       {/* Editor Content (or transparent placeholder when viewing original ink) */}
       {isShowingOriginal ? (
@@ -793,8 +815,13 @@ function TextBlockCard({
             color: block.color,
             fontWeight: block.fontWeight ?? 400,
             lineHeight: block.lineHeight,
+            textAlign: block.align,
           }}
-          className="flex-1 px-3 py-2 text-fg"
+          className={
+            hasLinkedStrokes
+              ? 'flex-1 px-0.5 py-0 text-fg'
+              : 'flex-1 px-3 py-2 text-fg'
+          }
         >
           <EditorContent editor={editor} />
         </div>
@@ -822,6 +849,7 @@ interface TextLayerProps {
   zoom: number;
   stageOriginX: number;
   stageOriginY: number;
+  passthroughPointer?: boolean;
   onActivateBlock: (id: string | null) => void;
   onUpdateBlock: (block: ConvertedTextBlock, persist?: boolean) => void;
   onDeleteBlock: (id: string) => void;
@@ -833,6 +861,7 @@ export function TextLayer({
   zoom,
   stageOriginX,
   stageOriginY,
+  passthroughPointer = false,
   onActivateBlock,
   onUpdateBlock,
   onDeleteBlock,
@@ -850,6 +879,7 @@ export function TextLayer({
             zoom={zoom}
             stageOriginX={stageOriginX}
             stageOriginY={stageOriginY}
+            passthroughPointer={passthroughPointer}
             onActivate={onActivateBlock}
             onUpdate={onUpdateBlock}
             onDelete={onDeleteBlock}

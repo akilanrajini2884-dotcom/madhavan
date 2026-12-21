@@ -96,6 +96,7 @@ interface CanvasStageProps {
   activeTextBlockId: string | null;
   onActivateTextBlock: (id: string | null) => void;
   onUpdateTextBlock: (block: ConvertedTextBlock, persist?: boolean) => void;
+  onUpdateTextBlocks?: (blocks: ConvertedTextBlock[], persist?: boolean) => void;
   onDeleteTextBlock: (id: string) => void;
   onPushHistory: () => void;
   onUpdateStrokes: (strokes: Stroke[], persist?: boolean) => void;
@@ -124,6 +125,22 @@ interface TransformSession {
 }
 
 const PALM_REJECTION_WINDOW_MS = 850;
+
+function rectIntersectsCircle(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  cx: number,
+  cy: number,
+  radius: number,
+): boolean {
+  const closestX = Math.max(x, Math.min(cx, x + width));
+  const closestY = Math.max(y, Math.min(cy, y + height));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy <= radius * radius;
+}
 
 export function CanvasStage({
   pageId,
@@ -158,6 +175,7 @@ export function CanvasStage({
   activeTextBlockId,
   onActivateTextBlock,
   onUpdateTextBlock,
+  onUpdateTextBlocks,
   onDeleteTextBlock,
   onPushHistory,
   onUpdateStrokes,
@@ -236,7 +254,9 @@ export function CanvasStage({
   const transformRef = useRef<TransformSession | null>(null);
   const strokesRef = useRef(strokes);
   const shapesRef = useRef(shapes);
+  const textBlocksRef = useRef(textBlocks);
   const eraserHistoryPushedRef = useRef(false);
+  const eraserDirtyTextRef = useRef(false);
 
   useEffect(() => {
     strokesRef.current = strokes;
@@ -245,6 +265,10 @@ export function CanvasStage({
   useEffect(() => {
     shapesRef.current = shapes;
   }, [shapes]);
+
+  useEffect(() => {
+    textBlocksRef.current = textBlocks;
+  }, [textBlocks]);
 
   // Observe container size
   useEffect(() => {
@@ -429,6 +453,50 @@ export function CanvasStage({
   // Run eraser pass at world coordinate
   const applyEraserAt = useCallback(
     (wx: number, wy: number) => {
+      // Check visible converted/typed text blocks so Eraser cleanly deletes them (and linked ink)
+      const hitTextBlocks = textBlocksRef.current.filter(
+        (b) =>
+          (b.displayMode ?? 'converted') !== 'original' &&
+          rectIntersectsCircle(
+            b.x,
+            b.y,
+            b.width,
+            b.height,
+            wx,
+            wy,
+            eraserSize,
+          ),
+      );
+      if (hitTextBlocks.length > 0 && onUpdateTextBlocks) {
+        if (!eraserHistoryPushedRef.current) {
+          onPushHistory();
+          eraserHistoryPushedRef.current = true;
+        }
+        const hitIds = new Set(hitTextBlocks.map((b) => b.id));
+        const linkedStrokeIds = new Set<string>();
+        for (const b of hitTextBlocks) {
+          for (const sid of b.linkedStrokeIds ?? b.sourceStrokeIds) {
+            linkedStrokeIds.add(sid);
+          }
+        }
+        const nextBlocks = textBlocksRef.current.filter((b) => !hitIds.has(b.id));
+        textBlocksRef.current = nextBlocks;
+        eraserDirtyTextRef.current = true;
+        onUpdateTextBlocks(nextBlocks, false);
+        if (activeTextBlockId && hitIds.has(activeTextBlockId)) {
+          onActivateTextBlock(null);
+        }
+        if (linkedStrokeIds.size > 0) {
+          const nextStrokes = strokesRef.current.filter(
+            (s) => !linkedStrokeIds.has(s.id),
+          );
+          if (nextStrokes.length !== strokesRef.current.length) {
+            strokesRef.current = nextStrokes;
+            onUpdateStrokes(nextStrokes, false);
+          }
+        }
+      }
+
       if (eraserMode === 'object') {
         const hit = shapesRef.current.some((sh) =>
           shapeIntersectsCircle(sh, wx, wy, eraserSize),
@@ -484,7 +552,16 @@ export function CanvasStage({
         onUpdateStrokes(nextStrokes, false);
       }
     },
-    [eraserMode, eraserSize, onPushHistory, onUpdateShapes, onUpdateStrokes],
+    [
+      eraserMode,
+      eraserSize,
+      activeTextBlockId,
+      onActivateTextBlock,
+      onPushHistory,
+      onUpdateShapes,
+      onUpdateStrokes,
+      onUpdateTextBlocks,
+    ],
   );
 
   const selectedBBox = useMemo(() => {
@@ -873,8 +950,12 @@ export function CanvasStage({
       if (eraserHistoryPushedRef.current) {
         onUpdateStrokes(strokesRef.current, true);
         onUpdateShapes(shapesRef.current, true);
+        if (eraserDirtyTextRef.current && onUpdateTextBlocks) {
+          onUpdateTextBlocks(textBlocksRef.current, true);
+        }
       }
       eraserHistoryPushedRef.current = false;
+      eraserDirtyTextRef.current = false;
       drawOverlay(cursorPos);
       return;
     }
@@ -1287,6 +1368,13 @@ export function CanvasStage({
         zoom={zoom}
         stageOriginX={stageOriginX}
         stageOriginY={stageOriginY}
+        passthroughPointer={
+          activeTool === 'eraser' ||
+          activeTool === 'pen' ||
+          activeTool === 'highlighter' ||
+          activeTool === 'lasso' ||
+          activeTool === 'shape'
+        }
         onActivateBlock={onActivateTextBlock}
         onUpdateBlock={onUpdateTextBlock}
         onDeleteBlock={onDeleteTextBlock}

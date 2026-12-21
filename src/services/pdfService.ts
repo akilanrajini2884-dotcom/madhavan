@@ -531,7 +531,7 @@ export async function exportAnnotatedPdf(
   }
 
   outDoc.setTitle(notebook.title);
-  outDoc.setProducer('INKFLOW PDF Engine');
+  outDoc.setProducer('AKILAN NOTES PDF Engine');
 
   onProgress?.({
     stage: 'done',

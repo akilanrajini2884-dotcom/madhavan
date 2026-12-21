@@ -26,7 +26,7 @@ export function PwaUpdateBanner() {
       className="fixed bottom-4 left-1/2 z-[75] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-surface px-4 py-3 text-xs shadow-2xl"
     >
       <div>
-        <p className="font-semibold text-fg">New INKFLOW update ready</p>
+        <p className="font-semibold text-fg">New AKILAN NOTES update ready</p>
         <p className="text-[11px] text-fg-muted">
           Refresh to load the latest deployment without stale cache.
         </p>

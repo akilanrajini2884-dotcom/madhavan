@@ -12,6 +12,11 @@ import type {
   PdfSourceRecord,
   SignatureRecord,
 } from '../types/pdf';
+import type {
+  BlobAssetRecord,
+  LocalBlobChunkRecord,
+  UploadSessionRecord,
+} from '../types/storage';
 
 export interface EditorPrefRecord {
   key: string;
@@ -33,6 +38,9 @@ export class InkflowDatabase extends Dexie {
   pdfAnnotations!: EntityTable<PdfAnnotation, 'id'>;
   signatures!: EntityTable<SignatureRecord, 'id'>;
   editorPrefs!: EntityTable<EditorPrefRecord, 'key'>;
+  blobAssets!: EntityTable<BlobAssetRecord, 'id'>;
+  localBlobChunks!: EntityTable<LocalBlobChunkRecord, 'id'>;
+  uploadSessions!: EntityTable<UploadSessionRecord, 'id'>;
 
   constructor(name = 'inkflow-db') {
     super(name);
@@ -60,6 +68,13 @@ export class InkflowDatabase extends Dexie {
     this.version(3).stores({
       editorPrefs: 'key, updatedAt',
     });
+
+    this.version(4).stores({
+      blobAssets:
+        'id, notebookId, pageId, category, provider, status, remoteKey, updatedAt',
+      localBlobChunks: 'id, assetId, [assetId+chunkIndex]',
+      uploadSessions: 'id, assetId, status, provider, updatedAt',
+    });
   }
 }
 
@@ -75,6 +90,9 @@ export interface DatabaseStats {
   images: number;
   textBlocks: number;
   ocrResults: number;
+  pdfSources: number;
+  blobAssets: number;
+  uploadSessions: number;
 }
 
 export function isIndexedDBSupported(): boolean {
@@ -92,6 +110,9 @@ export async function getDatabaseStats(): Promise<DatabaseStats> {
     images,
     textBlocks,
     ocrResults,
+    pdfSources,
+    blobAssets,
+    uploadSessions,
   ] = await Promise.all([
     db.folders.count(),
     db.notebooks.count(),
@@ -102,6 +123,9 @@ export async function getDatabaseStats(): Promise<DatabaseStats> {
     db.images.count(),
     db.textBlocks.count(),
     db.ocrResults.count(),
+    db.pdfSources.count(),
+    db.blobAssets.count(),
+    db.uploadSessions.count(),
   ]);
 
   return {
@@ -114,5 +138,8 @@ export async function getDatabaseStats(): Promise<DatabaseStats> {
     images,
     textBlocks,
     ocrResults,
+    pdfSources,
+    blobAssets,
+    uploadSessions,
   };
 }

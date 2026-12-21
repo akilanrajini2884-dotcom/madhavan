@@ -236,7 +236,7 @@ export function sanitizeFileName(raw: string): string {
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '')
-      .slice(0, 64) || 'inkflow-export'
+      .slice(0, 64) || 'akilan-notes-export'
   );
 }
 
@@ -604,7 +604,7 @@ export async function exportImagesBatch(
   images: ImageObject[],
   options: ImageExportOptions,
   mode: 'separate' | 'zip',
-  notebookTitle = 'inkflow',
+  notebookTitle = 'akilan-notes',
   onProgress?: (current: number, total: number) => void,
 ): Promise<void> {
   const base = sanitizeFileName(notebookTitle);

@@ -1,7 +1,7 @@
 {
-  "name": "INKFLOW",
-  "short_name": "INKFLOW",
-  "description": "Offline-first digital handwriting notebook, PDF annotator, Live Text OCR, and smart study workspace.",
+  "name": "AKILAN NOTES",
+  "short_name": "AKILAN NOTES",
+  "description": "AKILAN NOTES — offline-first digital handwriting notebook, PDF annotator, Live Text OCR, and smart study workspace.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -60,14 +60,14 @@
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "INKFLOW desktop & tablet workspace"
+      "label": "AKILAN NOTES desktop & tablet workspace"
     },
     {
       "src": "./screenshots/mobile.png",
       "sizes": "540x960",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "INKFLOW mobile quick notes view"
+      "label": "AKILAN NOTES mobile quick notes view"
     }
   ]
 }

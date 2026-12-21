@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { ALL_EDITOR_FONTS } from '../../lib/fonts';
 import { COLOR_SWATCHES, PEN_STYLE_META } from '../../lib/inkEngine';
+import { useLongPress } from '../../lib/useLongPress';
 import { useCanvasStore } from '../../store/useCanvasStore';
 import type {
   EraserMode,
@@ -59,6 +60,7 @@ interface PropertyBarProps {
   onOpenMarkupImage: () => void;
   onOpenExportImages: (scope?: 'selected-image' | 'all-images' | 'current-page' | 'notebook') => void;
   onOpenSignature: () => void;
+  onToggleConvertedBox: () => void;
   onUpdateSelectedImage: (patch: Partial<ImageObject>) => void;
   onDuplicateSelectedImage: () => void;
   onDeleteSelectedImage: () => void;
@@ -91,6 +93,7 @@ export function PropertyBar({
   onOpenMarkupImage,
   onOpenExportImages,
   onOpenSignature,
+  onToggleConvertedBox,
   onUpdateSelectedImage,
   onDuplicateSelectedImage,
   onDeleteSelectedImage,
@@ -140,6 +143,12 @@ export function PropertyBar({
   } = useCanvasStore();
 
   const [showCustomSliders, setShowCustomSliders] = useState(false);
+
+  const liveTextLongPress = useLongPress({
+    delayMs: 500,
+    onShortPress: toggleLiveTextMode,
+    onLongPress: onToggleConvertedBox,
+  });
 
   if (activeTool === 'pen' || activeTool === 'highlighter') {
     const isCustom = penConfig.style === 'custom';
@@ -289,9 +298,12 @@ export function PropertyBar({
 
           <button
             type="button"
-            onClick={toggleLiveTextMode}
-            title="Apple Scribble-style Live Write-to-Text"
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+            data-live-text-trigger="true"
+            {...liveTextLongPress.handlers}
+            title="Tap to toggle Live Text Mode · Hold (0.5s) to open Converted toolbar"
+            className={`inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+              liveTextLongPress.isPressing ? 'scale-95 ring-2 ring-accent/60' : ''
+            } ${
               liveTextMode
                 ? 'border-accent bg-accent text-accent-fg shadow-xs'
                 : 'border-border bg-accent-soft text-accent hover:opacity-90'

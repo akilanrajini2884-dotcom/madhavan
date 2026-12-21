@@ -1,10 +1,15 @@
 import { create } from 'zustand';
 import { cloneShape, cloneStroke } from '../lib/inkEngine';
-import type { ShapeObject, Stroke } from '../types/canvas';
+import type {
+  ConvertedTextBlock,
+  ShapeObject,
+  Stroke,
+} from '../types/canvas';
 
 export interface HistorySnapshot {
   strokes: Stroke[];
   shapes: ShapeObject[];
+  textBlocks?: ConvertedTextBlock[];
 }
 
 interface PageHistory {
@@ -14,10 +19,23 @@ interface PageHistory {
 
 const MAX_HISTORY_STEPS = 60;
 
+function cloneTextBlock(block: ConvertedTextBlock): ConvertedTextBlock {
+  return {
+    ...block,
+    sourceStrokeIds: [...block.sourceStrokeIds],
+    linkedStrokeIds: block.linkedStrokeIds
+      ? [...block.linkedStrokeIds]
+      : undefined,
+  };
+}
+
 function cloneSnapshot(snapshot: HistorySnapshot): HistorySnapshot {
   return {
     strokes: snapshot.strokes.map((s) => cloneStroke(s)),
     shapes: snapshot.shapes.map((sh) => cloneShape(sh)),
+    textBlocks: snapshot.textBlocks
+      ? snapshot.textBlocks.map((b) => cloneTextBlock(b))
+      : undefined,
   };
 }
 

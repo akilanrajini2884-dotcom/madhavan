@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('INKFLOW ErrorBoundary caught error:', error, info);
+    console.error('AKILAN NOTES ErrorBoundary caught error:', error, info);
   }
 
   private handleReset = () => {

@@ -213,6 +213,10 @@
 .inkflow-tiptap p {
   margin: 0.15em 0;
 }
+.inkflow-tiptap-inline p {
+  margin: 0 !important;
+  line-height: inherit;
+}
 .inkflow-tiptap ul {
   list-style: disc;
   padding-left: 1.35em;

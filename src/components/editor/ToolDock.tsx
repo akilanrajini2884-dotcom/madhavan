@@ -19,6 +19,7 @@ import {
   Undo2,
   WandSparkles,
 } from 'lucide-react';
+import { useLongPress } from '../../lib/useLongPress';
 import {
   useCanvasStore,
   type ActiveCanvasTool,
@@ -42,6 +43,7 @@ interface ToolDockProps {
   onOpenTemplates: () => void;
   onOpenSignature: () => void;
   onConvertHandwriting: () => void;
+  onToggleConvertedBox: () => void;
 }
 
 const TOOL_BUTTONS: Array<{
@@ -77,9 +79,16 @@ export function ToolDock({
   onOpenTemplates,
   onOpenSignature,
   onConvertHandwriting,
+  onToggleConvertedBox,
 }: ToolDockProps) {
   const { activeTool, liveTextMode, setTool, toggleLiveTextMode } =
     useCanvasStore();
+
+  const liveTextLongPress = useLongPress({
+    delayMs: 500,
+    onShortPress: toggleLiveTextMode,
+    onLongPress: onToggleConvertedBox,
+  });
 
   return (
     <div className="safe-bottom-dock pointer-events-none fixed left-1/2 z-30 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-2 overflow-x-auto px-2">
@@ -108,11 +117,14 @@ export function ToolDock({
 
         <button
           type="button"
-          title="Live Text Mode (Apple Scribble write-to-text)"
-          aria-label="Toggle Live Text Mode"
+          data-live-text-trigger="true"
+          {...liveTextLongPress.handlers}
+          title="Tap: Live Text Mode · Hold (0.5s): Converted text box"
+          aria-label="Toggle Live Text Mode (hold to open Converted box)"
           aria-pressed={liveTextMode}
-          onClick={toggleLiveTextMode}
-          className={`inkflow-touch-target inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition focus:ring-2 focus:ring-ring focus:outline-none ${
+          className={`inkflow-touch-target inline-flex h-9 w-9 cursor-pointer select-none items-center justify-center rounded-xl transition focus:ring-2 focus:ring-ring focus:outline-none ${
+            liveTextLongPress.isPressing ? 'scale-90 ring-2 ring-amber-400' : ''
+          } ${
             liveTextMode
               ? 'bg-amber-400 text-slate-950 shadow-xs'
               : 'text-fg-muted hover:bg-surface-muted hover:text-fg'

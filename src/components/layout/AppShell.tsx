@@ -190,7 +190,7 @@ export function AppShell({
             {!sidebarCollapsed && (
               <div className="text-left leading-tight">
                 <div className="text-sm font-bold tracking-tight text-fg">
-                  INKFLOW
+                  AKILAN NOTES
                 </div>
                 <div className="text-[11px] text-fg-subtle">
                   Local-First Notes
@@ -265,7 +265,7 @@ export function AppShell({
                     <PenTool className="h-4.5 w-4.5" />
                   </div>
                   <div className="leading-tight">
-                    <div className="text-sm font-bold text-fg">INKFLOW</div>
+                    <div className="text-sm font-bold text-fg">AKILAN NOTES</div>
                     <div className="text-[11px] text-fg-subtle">
                       Local-First Notes
                     </div>

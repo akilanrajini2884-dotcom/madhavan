@@ -88,7 +88,7 @@ export function InstallPromptBanner({
       <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
         <div>
-          <p className="font-semibold text-fg">INKFLOW is installed as an app</p>
+          <p className="font-semibold text-fg">AKILAN NOTES is installed as an app</p>
           <p className="text-xs text-fg-muted">
             Running in standalone mode with offline caching active.
           </p>
@@ -117,14 +117,14 @@ export function InstallPromptBanner({
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-fg">
-              Install INKFLOW for offline writing
+              Install AKILAN NOTES for offline writing
             </p>
             <p className="text-xs text-fg-muted">
               {deferredPrompt
                 ? 'Launch full-screen on your phone, tablet, or desktop — works completely offline.'
                 : isIosSafari
                   ? 'Add to your iPhone or iPad Home Screen for an Apple Notes–like full-screen app.'
-                  : 'Open in Chrome, Edge, or Safari to install INKFLOW on this device.'}
+                  : 'Open in Chrome, Edge, or Safari to install AKILAN NOTES on this device.'}
             </p>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function InstallPromptBanner({
               Scroll down and tap <strong>Add to Home Screen</strong>.
             </li>
             <li>
-              Tap <strong>Add</strong> — INKFLOW launches full-screen offline!
+              Tap <strong>Add</strong> — AKILAN NOTES launches full-screen offline!
             </li>
           </ol>
         </div>

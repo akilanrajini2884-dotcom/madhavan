@@ -14,6 +14,7 @@ import {
   containsTamilCharacters,
   HANDWRITING_FONTS,
 } from '../../lib/fonts';
+import { computeAlignedConvertedBox } from '../../lib/templates';
 import {
   isOCRConfigured,
   recognizeHandwriting,
@@ -24,12 +25,16 @@ import type {
   HandwritingFontFamily,
   Stroke,
 } from '../../types/canvas';
+import type { PageTemplateConfig, PaperTemplate } from '../../types/notebook';
 
 interface HandwritingConvertModalProps {
   open: boolean;
   onClose: () => void;
   pageId: string;
   selectedStrokes: Stroke[];
+  template?: PaperTemplate;
+  pageHeight?: number;
+  templateConfig?: PageTemplateConfig;
   onApplyConvertedBlock: (block: ConvertedTextBlock) => void;
 }
 
@@ -52,6 +57,9 @@ export function HandwritingConvertModal({
   onClose,
   pageId,
   selectedStrokes,
+  template = 'blank',
+  pageHeight = 1123,
+  templateConfig,
   onApplyConvertedBlock,
 }: HandwritingConvertModalProps) {
   const [language, setLanguage] = useState<'en' | 'ta'>('en');
@@ -121,17 +129,6 @@ export function HandwritingConvertModal({
     const cleanText = transcription.trim();
     if (!cleanText || selectedStrokes.length === 0) return;
 
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const stroke of selectedStrokes) {
-      minX = Math.min(minX, stroke.bbox.minX);
-      minY = Math.min(minY, stroke.bbox.minY);
-      maxX = Math.max(maxX, stroke.bbox.maxX);
-      maxY = Math.max(maxY, stroke.bbox.maxY);
-    }
-
     const now = new Date().toISOString();
     const linkedIds = selectedStrokes.map((s) => s.id);
     const hasTamil = containsTamilCharacters(cleanText);
@@ -142,8 +139,14 @@ export function HandwritingConvertModal({
         : 'ta'
       : 'en';
 
-    const width = Math.max(240, Math.min(640, maxX - minX + 40));
-    const height = Math.max(96, Math.min(420, maxY - minY + 40));
+    const aligned = computeAlignedConvertedBox({
+      strokes: selectedStrokes,
+      text: cleanText,
+      language: detectedLang,
+      template,
+      pageHeight,
+      templateConfig,
+    });
 
     const fontObj = HANDWRITING_FONTS.find((f) => f.id === selectedFont);
     const safeHtml = cleanText
@@ -163,16 +166,16 @@ export function HandwritingConvertModal({
       text: cleanText,
       htmlContent: `<div style="font-family: ${fontObj?.cssFamily ?? 'var(--font-sans)'}; color: ${fontColor}; font-weight: ${fontWeight};">${safeHtml}</div>`,
       language: detectedLang,
-      x: Math.max(20, minX),
-      y: Math.max(20, minY),
-      width,
-      height,
-      fontSize,
+      x: aligned.x,
+      y: aligned.y,
+      width: Math.max(160, aligned.width),
+      height: aligned.height,
+      fontSize: fontSize || aligned.fontSize,
       fontFamily: selectedFont,
       fontWeight,
       color: fontColor,
       backgroundColor: 'transparent',
-      lineHeight: 1.35,
+      lineHeight: aligned.lineHeight,
       rotation: 0,
       align,
       sourceStrokeIds: linkedIds,

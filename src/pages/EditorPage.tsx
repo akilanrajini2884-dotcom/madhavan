@@ -46,6 +46,7 @@ import {
 } from '../lib/fonts';
 import { generateId } from '../lib/format';
 import { cloneShape, cloneStroke } from '../lib/inkEngine';
+import { computeAlignedConvertedBox } from '../lib/templates';
 import {
   isOCRConfigured,
   recognizeHandwriting,
@@ -330,30 +331,78 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
 
   const handlePushHistory = useCallback(() => {
     if (!activePage) return;
-    pushSnapshot(activePage.id, { strokes, shapes });
-  }, [activePage, pushSnapshot, strokes, shapes]);
+    pushSnapshot(activePage.id, { strokes, shapes, textBlocks });
+  }, [activePage, pushSnapshot, strokes, shapes, textBlocks]);
 
   const handleUndo = useCallback(() => {
     if (!activePage) return;
-    const prev = undo(activePage.id, { strokes, shapes });
+    const prev = undo(activePage.id, { strokes, shapes, textBlocks });
     if (!prev) return;
     clearSelection();
     setStrokes(prev.strokes);
     setShapes(prev.shapes);
     void persistStrokes(activePage.id, prev.strokes);
     void persistShapes(activePage.id, prev.shapes);
-  }, [activePage, undo, strokes, shapes, clearSelection, persistStrokes, persistShapes]);
+    if (prev.textBlocks) {
+      setTextBlocks(prev.textBlocks);
+      setActiveTextBlockId(null);
+      void db.transaction('rw', db.textBlocks, db.pages, async () => {
+        await db.textBlocks.where('pageId').equals(activePage.id).delete();
+        if (prev.textBlocks && prev.textBlocks.length > 0) {
+          await db.textBlocks.bulkPut(prev.textBlocks);
+        }
+        await db.pages.update(activePage.id, {
+          updatedAt: new Date().toISOString(),
+        });
+      });
+      void refreshStorage();
+    }
+  }, [
+    activePage,
+    undo,
+    strokes,
+    shapes,
+    textBlocks,
+    clearSelection,
+    persistStrokes,
+    persistShapes,
+    refreshStorage,
+  ]);
 
   const handleRedo = useCallback(() => {
     if (!activePage) return;
-    const next = redo(activePage.id, { strokes, shapes });
+    const next = redo(activePage.id, { strokes, shapes, textBlocks });
     if (!next) return;
     clearSelection();
     setStrokes(next.strokes);
     setShapes(next.shapes);
     void persistStrokes(activePage.id, next.strokes);
     void persistShapes(activePage.id, next.shapes);
-  }, [activePage, redo, strokes, shapes, clearSelection, persistStrokes, persistShapes]);
+    if (next.textBlocks) {
+      setTextBlocks(next.textBlocks);
+      setActiveTextBlockId(null);
+      void db.transaction('rw', db.textBlocks, db.pages, async () => {
+        await db.textBlocks.where('pageId').equals(activePage.id).delete();
+        if (next.textBlocks && next.textBlocks.length > 0) {
+          await db.textBlocks.bulkPut(next.textBlocks);
+        }
+        await db.pages.update(activePage.id, {
+          updatedAt: new Date().toISOString(),
+        });
+      });
+      void refreshStorage();
+    }
+  }, [
+    activePage,
+    redo,
+    strokes,
+    shapes,
+    textBlocks,
+    clearSelection,
+    persistStrokes,
+    persistShapes,
+    refreshStorage,
+  ]);
 
   const handleCopySelection = useCallback(() => {
     const selStrokes = strokes
@@ -524,34 +573,122 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
     [activePage, persistTextBlocks],
   );
 
+  const handleUpdateTextBlocks = useCallback(
+    (nextBlocks: ConvertedTextBlock[], shouldPersist = true) => {
+      setTextBlocks(nextBlocks);
+      if (shouldPersist && activePage) {
+        void persistTextBlocks(activePage.id, nextBlocks);
+      }
+    },
+    [activePage, persistTextBlocks],
+  );
+
   const handleDeleteTextBlock = useCallback(
-    (id: string) => {
-      setTextBlocks((prev) => {
-        const next = prev.filter((b) => b.id !== id);
-        if (activePage) {
-          void persistTextBlocks(activePage.id, next);
+    (id: string, removeLinkedStrokes = true) => {
+      const target = textBlocks.find((b) => b.id === id);
+      if (!target) return;
+
+      handlePushHistory();
+
+      const nextBlocks = textBlocks.filter((b) => b.id !== id);
+      setTextBlocks(nextBlocks);
+      if (activePage) {
+        void persistTextBlocks(activePage.id, nextBlocks);
+      }
+
+      if (removeLinkedStrokes) {
+        const linkedIds = new Set(
+          target.linkedStrokeIds ?? target.sourceStrokeIds,
+        );
+        if (linkedIds.size > 0) {
+          const nextStrokes = strokes.filter((s) => !linkedIds.has(s.id));
+          if (nextStrokes.length !== strokes.length) {
+            handleUpdateStrokes(nextStrokes, true);
+          }
         }
-        return next;
-      });
+      }
+
       if (activeTextBlockId === id) {
         setActiveTextBlockId(null);
       }
     },
-    [activePage, activeTextBlockId, persistTextBlocks],
+    [
+      activePage,
+      activeTextBlockId,
+      textBlocks,
+      strokes,
+      handlePushHistory,
+      handleUpdateStrokes,
+      persistTextBlocks,
+    ],
   );
+
+  const handleToggleConvertedBox = useCallback(() => {
+    if (activeTextBlockId) {
+      setActiveTextBlockId(null);
+      return;
+    }
+
+    const convertedBlocks = textBlocks.filter(
+      (b) => (b.linkedStrokeIds?.length ?? b.sourceStrokeIds.length) > 0,
+    );
+    const pool = convertedBlocks.length > 0 ? convertedBlocks : textBlocks;
+    if (pool.length === 0) {
+      toast({
+        title: 'No converted text yet',
+        description: 'Write in Live Text Mode or convert a selection first.',
+        variant: 'info',
+      });
+      return;
+    }
+
+    const latest = [...pool].sort(
+      (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+    )[0];
+    setActiveTextBlockId(latest.id);
+  }, [activeTextBlockId, textBlocks, toast]);
+
+  // Close Converted floating box cleanly when tapping outside or pressing Escape
+  useEffect(() => {
+    if (!activeTextBlockId) return;
+
+    const handleOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (
+        target.closest('[data-converted-box="true"]') ||
+        target.closest('[data-live-text-trigger="true"]')
+      ) {
+        return;
+      }
+      setActiveTextBlockId(null);
+    };
+
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActiveTextBlockId(null);
+      }
+    };
+
+    window.addEventListener('pointerdown', handleOutsidePointer);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      window.removeEventListener('pointerdown', handleOutsidePointer);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [activeTextBlockId]);
 
   const handleApplyConvertedBlock = useCallback(
     (block: ConvertedTextBlock) => {
       if (!activePage) return;
       const next = [...textBlocks, block];
       setTextBlocks(next);
-      setActiveTextBlockId(block.id);
       clearSelection();
       void persistTextBlocks(activePage.id, next);
       toast({
         title: 'Handwriting converted',
         description:
-          'Original ink strokes are preserved — click “Original Ink” anytime to switch back.',
+          'Hold the Live Text icon (~0.5s) anytime to edit or switch back to Original Ink.',
         variant: 'success',
       });
     },
@@ -1056,19 +1193,23 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
       const recognized = result.fullText.trim();
       if (!recognized) return;
 
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      for (const s of groupToConvert) {
-        minX = Math.min(minX, s.bbox.minX);
-        minY = Math.min(minY, s.bbox.minY);
-        maxX = Math.max(maxX, s.bbox.maxX);
-        maxY = Math.max(maxY, s.bbox.maxY);
-      }
-
       const hasTamil =
         containsTamilCharacters(recognized) || liveTextLanguage === 'ta';
+      const hasLatin = /[A-Za-z]/.test(recognized);
+      const detectedLang: 'en' | 'ta' | 'mixed' = hasTamil
+        ? hasLatin
+          ? 'mixed'
+          : 'ta'
+        : 'en';
+      const aligned = computeAlignedConvertedBox({
+        strokes: groupToConvert,
+        text: recognized,
+        language: detectedLang,
+        template: activePage.template,
+        pageHeight: activePage.height,
+        templateConfig: activePage.templateConfig,
+      });
+
       const fontFamily =
         hasTamil && liveTextFont === 'system-sans'
           ? 'noto-sans-tamil'
@@ -1092,17 +1233,17 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
         pageId: activePage.id,
         text: recognized,
         htmlContent: `<div style="font-family: ${cssFamily};">${safeHtml}</div>`,
-        language: hasTamil ? 'ta' : 'en',
-        x: Math.max(12, minX),
-        y: Math.max(12, minY),
-        width: Math.max(160, Math.min(580, maxX - minX + 48)),
-        height: Math.max(54, Math.min(280, maxY - minY + 24)),
-        fontSize: Math.max(18, Math.min(34, Math.round((maxY - minY) * 0.65))),
+        language: detectedLang,
+        x: aligned.x,
+        y: aligned.y,
+        width: aligned.width,
+        height: aligned.height,
+        fontSize: aligned.fontSize,
         fontFamily,
         fontWeight: 500,
         color: penConfig.color || (theme === 'dark' ? '#f1f5f9' : '#0f172a'),
         backgroundColor: 'transparent',
-        lineHeight: 1.35,
+        lineHeight: aligned.lineHeight,
         rotation: 0,
         align: 'left',
         sourceStrokeIds: linkedIds,
@@ -1201,7 +1342,7 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
       window.clearTimeout(liveUndoTimerRef.current);
       liveUndoTimerRef.current = null;
     }
-    handleDeleteTextBlock(lastLiveConversion.blockId);
+    handleDeleteTextBlock(lastLiveConversion.blockId, false);
     setLastLiveConversion(null);
     toast({
       title: 'Restored original handwriting',
@@ -1641,6 +1782,7 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
           setExportImagesOpen(true);
         }}
         onOpenSignature={() => setSignatureModalOpen(true)}
+        onToggleConvertedBox={handleToggleConvertedBox}
         onUpdateSelectedImage={handleUpdateSelectedImage}
         onDuplicateSelectedImage={handleDuplicateSelectedImage}
         onDeleteSelectedImage={handleDeleteSelectedImage}
@@ -1769,6 +1911,7 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
               activeTextBlockId={activeTextBlockId}
               onActivateTextBlock={setActiveTextBlockId}
               onUpdateTextBlock={handleUpdateTextBlock}
+              onUpdateTextBlocks={handleUpdateTextBlocks}
               onDeleteTextBlock={handleDeleteTextBlock}
               onPushHistory={handlePushHistory}
               onUpdateStrokes={handleUpdateStrokes}
@@ -1830,6 +1973,7 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
             onOpenTemplates={() => setTemplateModalOpen(true)}
             onOpenSignature={() => setSignatureModalOpen(true)}
             onConvertHandwriting={() => setConvertModalOpen(true)}
+            onToggleConvertedBox={handleToggleConvertedBox}
           />
         </div>
       </div>
@@ -1893,6 +2037,9 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
           onClose={() => setConvertModalOpen(false)}
           pageId={activePage.id}
           selectedStrokes={selectedStrokesForOCR}
+          template={activePage.template}
+          pageHeight={activePage.height}
+          templateConfig={activePage.templateConfig}
           onApplyConvertedBlock={handleApplyConvertedBlock}
         />
       )}

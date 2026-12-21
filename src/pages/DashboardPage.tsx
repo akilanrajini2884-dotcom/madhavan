@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { NotebookCard } from '../components/dashboard/NotebookCard';
 import { StorageWidget } from '../components/dashboard/StorageWidget';
+import { StorageManagerPanel } from '../components/settings/StorageManagerPanel';
 import {
   DashboardSkeleton,
   EmptyState,
@@ -440,7 +441,7 @@ export function DashboardPage({
       >
         {dashboardDragOver && (
           <div className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center rounded-3xl border-2 border-dashed border-accent bg-accent/15 text-base font-bold text-accent backdrop-blur-xs">
-            Drop image(s) to create a new INKFLOW notebook
+            Drop image(s) to create a new AKILAN NOTES notebook
           </div>
         )}
         <InstallPromptBanner variant="banner" />
@@ -455,7 +456,7 @@ export function DashboardPage({
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>INKFLOW Workspace</span>
+                <span>AKILAN NOTES Workspace</span>
               </div>
               <h1 className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {getGreeting()} — ready to capture ideas?
@@ -876,7 +877,7 @@ export function DashboardPage({
           </h1>
           <p className="mt-1 text-sm text-fg-muted">
             Customize appearance, manage tags, inspect IndexedDB storage, and
-            install INKFLOW as an offline app.
+            install AKILAN NOTES as an offline app.
           </p>
         </div>
 
@@ -1008,8 +1009,9 @@ export function DashboardPage({
           </div>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-4">
           <StorageWidget />
+          <StorageManagerPanel />
           <div className="flex flex-wrap gap-2.5">
             <button
               type="button"

@@ -332,3 +332,191 @@ export function buildTemplateDataUrl(
   const svg = buildTemplateSvg(template, width, height, bgColor, config);
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
+
+export interface RuledLineGeometry {
+  startY: number;
+  endY: number;
+  step: number;
+}
+
+/**
+ * Returns the exact horizontal ruled-line geometry matching `buildTemplateSvg`
+ * so OCR-converted text snaps accurately onto the same line as handwriting.
+ */
+export function getRuledLineGeometry(
+  template: PaperTemplate,
+  pageHeight: number,
+  config?: PageTemplateConfig,
+): RuledLineGeometry | null {
+  const meta = ALL_TEMPLATES.find((t) => t.id === template);
+  const spacing = Math.max(
+    14,
+    Math.min(56, config?.lineSpacing ?? meta?.defaultLineSpacing ?? 26),
+  );
+  const m = Math.max(12, Math.min(80, config?.margin ?? meta?.defaultMargin ?? 36));
+
+  switch (template) {
+    case 'ruled':
+    case 'college-ruled':
+      return { startY: m + spacing, endY: pageHeight - m, step: spacing };
+    case 'cornell':
+      return {
+        startY: m + 56 + spacing + 14,
+        endY: pageHeight - m - 140 - 12,
+        step: spacing,
+      };
+    case 'meeting':
+      return {
+        startY: m + 74 + 80,
+        endY: pageHeight - m - 180 - 18,
+        step: spacing,
+      };
+    case 'study-notes':
+      return {
+        startY: m + 56 + 18,
+        endY: pageHeight - m - 130,
+        step: spacing,
+      };
+    case 'exam-prep':
+      return {
+        startY: m + 42 + 180 + 200 + 24,
+        endY: pageHeight - m,
+        step: spacing,
+      };
+    case 'project-plan':
+      return {
+        startY: m + 42 + 140 + 274 + 22,
+        endY: pageHeight - m,
+        step: spacing,
+      };
+    case 'todo-list':
+      return { startY: m + 64 + 2, endY: pageHeight - m, step: spacing };
+    default:
+      return null;
+  }
+}
+
+export interface AlignedConvertedBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fontSize: number;
+  lineHeight: number;
+}
+
+/**
+ * Computes tight position, fontSize, and lineHeight from raw stroke points so
+ * converted text stays on the exact same line (and ruled baseline) as ink.
+ */
+export function computeAlignedConvertedBox(params: {
+  strokes: Array<{
+    points: Array<{ x: number; y: number }>;
+    bbox: { minX: number; minY: number; maxX: number; maxY: number };
+  }>;
+  text: string;
+  language: 'en' | 'ta' | 'mixed';
+  template: PaperTemplate;
+  pageHeight: number;
+  templateConfig?: PageTemplateConfig;
+}): AlignedConvertedBox {
+  const { strokes, text, language, template, pageHeight, templateConfig } =
+    params;
+
+  let rawMinX = Infinity;
+  let rawMinY = Infinity;
+  let rawMaxX = -Infinity;
+  let rawMaxY = -Infinity;
+
+  for (const s of strokes) {
+    if (s.points.length > 0) {
+      for (const p of s.points) {
+        if (p.x < rawMinX) rawMinX = p.x;
+        if (p.y < rawMinY) rawMinY = p.y;
+        if (p.x > rawMaxX) rawMaxX = p.x;
+        if (p.y > rawMaxY) rawMaxY = p.y;
+      }
+    } else {
+      rawMinX = Math.min(rawMinX, s.bbox.minX);
+      rawMinY = Math.min(rawMinY, s.bbox.minY);
+      rawMaxX = Math.max(rawMaxX, s.bbox.maxX);
+      rawMaxY = Math.max(rawMaxY, s.bbox.maxY);
+    }
+  }
+
+  if (!Number.isFinite(rawMinX)) {
+    return { x: 24, y: 24, width: 200, height: 28, fontSize: 18, lineHeight: 1.05 };
+  }
+
+  const lines = text.split('\n');
+  const lineCount = Math.max(1, lines.length);
+  const isMultiline = lineCount > 1;
+  const isTamil = language === 'ta' || language === 'mixed';
+  const rawWidth = Math.max(16, rawMaxX - rawMinX);
+  const rawHeight = Math.max(10, rawMaxY - rawMinY);
+  const ascenderRatio = isTamil ? 0.76 : 0.78;
+  // Border top (1px) inside TextLayer block wrapper
+  const borderTopPx = 1;
+
+  const ruled = getRuledLineGeometry(template, pageHeight, templateConfig);
+
+  let fontSize: number;
+  let lineHeight: number;
+  let y: number;
+
+  if (ruled) {
+    // Match font height cleanly to the ruled line spacing
+    fontSize = Math.round(
+      Math.max(13, Math.min(30, ruled.step * (isTamil ? 0.66 : 0.78))),
+    );
+    lineHeight = isMultiline
+      ? Number((ruled.step / fontSize).toFixed(3))
+      : 1.05;
+
+    // Estimate the bottom baseline of the first written line
+    const approxFirstBaseline = isMultiline
+      ? rawMinY + (rawHeight / lineCount) * 0.85
+      : rawMaxY;
+
+    const nearestIdx = Math.round(
+      (approxFirstBaseline - ruled.startY) / ruled.step,
+    );
+    const nearestLineY = ruled.startY + nearestIdx * ruled.step;
+    const withinSnap =
+      nearestLineY >= ruled.startY - 2 &&
+      nearestLineY <= ruled.endY + 2 &&
+      approxFirstBaseline - nearestLineY <= ruled.step * 0.45 &&
+      nearestLineY - approxFirstBaseline <= ruled.step * 0.65;
+
+    const targetBaselineY = withinSnap ? nearestLineY : approxFirstBaseline;
+    const baselineOffset =
+      fontSize * ((lineHeight - 1) / 2 + ascenderRatio) + borderTopPx;
+    y = Math.max(2, targetBaselineY - baselineOffset);
+  } else {
+    const perLineHeight = rawHeight / lineCount;
+    fontSize = Math.round(
+      Math.max(15, Math.min(34, perLineHeight * (isTamil ? 0.64 : 0.74))),
+    );
+    lineHeight = isMultiline ? (isTamil ? 1.28 : 1.18) : 1.05;
+    const approxFirstBaseline = isMultiline
+      ? rawMinY + perLineHeight * 0.85
+      : rawMaxY;
+    const baselineOffset =
+      fontSize * ((lineHeight - 1) / 2 + ascenderRatio) + borderTopPx;
+    y = Math.max(4, approxFirstBaseline - baselineOffset);
+  }
+
+  const singleLineHeight = Math.ceil(fontSize * lineHeight + 2);
+  const height = isMultiline
+    ? Math.max(singleLineHeight * lineCount, Math.ceil(rawHeight + 4))
+    : singleLineHeight;
+
+  return {
+    x: Math.max(8, rawMinX),
+    y: Math.round(y * 10) / 10,
+    width: Math.max(120, Math.min(620, Math.ceil(rawWidth + 36))),
+    height,
+    fontSize,
+    lineHeight,
+  };
+}

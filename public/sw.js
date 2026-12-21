@@ -1,12 +1,12 @@
 /*
- * INKFLOW Service Worker
+ * AKILAN NOTES Service Worker
  * - Offline app shell & static assets (JS, CSS, KaTeX, PDF worker, icons)
  * - Google Fonts caching (Caveat, Patrick Hand, Dancing Script, Kalam, Shadows Into Light, Noto Sans Tamil)
  * - NEVER caches /api, Gemini OCR endpoints, or Supabase requests
  * - Supports SKIP_WAITING handshake for fresh Vercel deployment update banner
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const SHELL_CACHE = `inkflow-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `inkflow-assets-${CACHE_VERSION}`;
 const FONTS_CACHE = `inkflow-fonts-${CACHE_VERSION}`;
