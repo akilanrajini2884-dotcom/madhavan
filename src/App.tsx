@@ -16,6 +16,7 @@ import { AppShell } from './components/layout/AppShell';
 import {
   ErrorBoundary,
   Modal,
+  PwaUpdateBanner,
   ToastProvider,
   useToast,
 } from './components/ui';
@@ -127,7 +128,11 @@ function InkflowWorkspace() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [createNbOpen, setCreateNbOpen] = useState(false);
+  const [createNbOpen, setCreateNbOpen] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.location.hash.includes('action=new-notebook')
+      : false,
+  );
   const [nbTitle, setNbTitle] = useState('');
   const [nbFolderId, setNbFolderId] = useState('');
   const [nbTemplate, setNbTemplate] = useState<PaperTemplate>('ruled');
@@ -136,7 +141,11 @@ function InkflowWorkspace() {
     useState<Notebook['coverPattern']>('gradient');
   const [nbTagIds, setNbTagIds] = useState<string[]>([]);
 
-  const [createNoteOpen, setCreateNoteOpen] = useState(false);
+  const [createNoteOpen, setCreateNoteOpen] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.location.hash.includes('action=new-note')
+      : false,
+  );
   const [noteTitle, setNoteTitle] = useState('');
   const [noteFolderId, setNoteFolderId] = useState('');
 
@@ -196,6 +205,16 @@ function InkflowWorkspace() {
       window.removeEventListener('popstate', syncRoute);
     };
   }, [setActiveRoute]);
+
+  // Clean manifest app shortcut query params from URL hash
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.includes('action=new-notebook')) {
+      window.history.replaceState(null, '', '#/notebooks');
+    } else if (hash.includes('action=new-note')) {
+      window.history.replaceState(null, '', '#/recent');
+    }
+  }, []);
 
   // Hydrate Dexie library on mount
   useEffect(() => {
@@ -1413,6 +1432,7 @@ export function App() {
     <ErrorBoundary>
       <ToastProvider>
         <InkflowWorkspace />
+        <PwaUpdateBanner />
       </ToastProvider>
     </ErrorBoundary>
   );

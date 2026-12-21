@@ -297,8 +297,8 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+        {/* Top Bar (with safe-area top inset for standalone / notched displays) */}
+        <header className="safe-pt sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"

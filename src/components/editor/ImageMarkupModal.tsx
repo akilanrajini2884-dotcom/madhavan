@@ -390,7 +390,7 @@ export function ImageMarkupModal({
       className="inkflow-canvas-surface fixed inset-0 z-[70] flex flex-col bg-slate-950/92 backdrop-blur-md"
     >
       {/* Top Bar (Apple Notes Cancel / Markup Title / Done) */}
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4 sm:px-6">
+      <header className="safe-pt flex min-h-16 shrink-0 items-center justify-between border-b border-white/10 px-4 sm:px-6">
         <button
           type="button"
           onClick={onClose}
@@ -447,7 +447,7 @@ export function ImageMarkupModal({
       </main>
 
       {/* Compact Tablet-Friendly Markup Dock (min 44×44px touch targets) */}
-      <footer className="flex shrink-0 items-center justify-center px-3 pb-5">
+      <footer className="safe-pb flex shrink-0 items-center justify-center px-3 pb-5">
         <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-slate-900/95 p-2 shadow-2xl">
           <div className="flex items-center gap-1">
             {toolItems.map(({ id, label, icon: Icon }) => {

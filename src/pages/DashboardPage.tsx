@@ -30,7 +30,11 @@ import {
 } from 'lucide-react';
 import { NotebookCard } from '../components/dashboard/NotebookCard';
 import { StorageWidget } from '../components/dashboard/StorageWidget';
-import { DashboardSkeleton, EmptyState } from '../components/ui';
+import {
+  DashboardSkeleton,
+  EmptyState,
+  InstallPromptBanner,
+} from '../components/ui';
 import { getEnvDiagnostics } from '../lib/supabase';
 import {
   useLibraryStore,
@@ -439,6 +443,7 @@ export function DashboardPage({
             Drop image(s) to create a new INKFLOW notebook
           </div>
         )}
+        <InstallPromptBanner variant="banner" />
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -871,9 +876,11 @@ export function DashboardPage({
           </h1>
           <p className="mt-1 text-sm text-fg-muted">
             Customize appearance, manage tags, inspect IndexedDB storage, and
-            check environment diagnostics.
+            install INKFLOW as an offline app.
           </p>
         </div>
+
+        <InstallPromptBanner variant="card" />
 
         <section className="rounded-2xl border border-border bg-surface p-6">
           <h2 className="text-base font-semibold text-fg">Appearance</h2>

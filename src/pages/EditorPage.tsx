@@ -1412,9 +1412,9 @@ export function EditorPage({ notebookId, onBack }: EditorPageProps) {
   );
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-bg text-fg">
-      {/* Workspace Top Bar */}
-      <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-3 sm:px-4">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg text-fg">
+      {/* Workspace Top Bar (safe-area aware for notched iPad/iPhone standalone mode) */}
+      <header className="safe-pt flex min-h-13 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"

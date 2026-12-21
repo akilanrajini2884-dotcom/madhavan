@@ -1,6 +1,8 @@
 export { EmptyState } from './EmptyState';
 export { ErrorBoundary } from './ErrorBoundary';
+export { InstallPromptBanner } from './InstallPromptBanner';
 export { Modal } from './Modal';
+export { PwaUpdateBanner } from './PwaUpdateBanner';
 export {
   DashboardSkeleton,
   NotebookCardSkeleton,

@@ -1,0 +1,73 @@
+{
+  "name": "INKFLOW",
+  "short_name": "INKFLOW",
+  "description": "Offline-first digital handwriting notebook, PDF annotator, Live Text OCR, and smart study workspace.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#4f46e5",
+  "background_color": "#f8fafc",
+  "categories": ["productivity", "education", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Notebook",
+      "short_name": "New",
+      "description": "Jump straight to create a new notebook",
+      "url": "./#/notebooks?action=new-notebook",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Quick Notes",
+      "short_name": "Quick Note",
+      "description": "Open your recent notes and capture an idea fast",
+      "url": "./#/recent?action=new-note",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Folders",
+      "short_name": "Folders",
+      "description": "Browse organized notebooks and folders",
+      "url": "./#/folders",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "INKFLOW desktop & tablet workspace"
+    },
+    {
+      "src": "./screenshots/mobile.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "INKFLOW mobile quick notes view"
+    }
+  ]
+}

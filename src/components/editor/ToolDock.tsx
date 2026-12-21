@@ -82,7 +82,7 @@ export function ToolDock({
     useCanvasStore();
 
   return (
-    <div className="pointer-events-none fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 px-3">
+    <div className="safe-bottom-dock pointer-events-none fixed left-1/2 z-30 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-2 overflow-x-auto px-2">
       <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border bg-surface/95 p-1.5 shadow-xl backdrop-blur-md">
         {TOOL_BUTTONS.map((tool) => {
           const Icon = tool.icon;
