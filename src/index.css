@@ -1,0 +1,282 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * INKFLOW Design Tokens
+ * Supports Light Mode, Dark Mode, and runtime-customizable Accent Colors.
+ * Switch theme via `class="dark"` on <html>.
+ * Switch accent via `data-accent="indigo|emerald|rose|amber|sky|violet"` on <html>.
+ */
+
+:root {
+  /* Brand / Accent defaults (Indigo) */
+  --inkflow-accent: #4f46e5;
+  --inkflow-accent-hover: #4338ca;
+  --inkflow-accent-soft: #eef2ff;
+  --inkflow-accent-foreground: #ffffff;
+  --inkflow-ring: #6366f1;
+
+  /* Light mode surfaces & inks */
+  --inkflow-bg: #f8fafc;
+  --inkflow-surface: #ffffff;
+  --inkflow-surface-muted: #f1f5f9;
+  --inkflow-border: #e2e8f0;
+  --inkflow-border-strong: #cbd5e1;
+  --inkflow-text: #0f172a;
+  --inkflow-text-muted: #475569;
+  --inkflow-text-subtle: #64748b;
+
+  /* Paper & Canvas defaults */
+  --inkflow-paper: #ffffff;
+  --inkflow-paper-grid: #e2e8f0;
+
+  /* Typography */
+  --font-sans: "Inter", "Noto Sans Tamil", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-tamil: "Noto Sans Tamil", sans-serif;
+  --font-hand-caveat: "Caveat", "Noto Sans Tamil", cursive;
+  --font-hand-patrick: "Patrick Hand", "Noto Sans Tamil", cursive;
+  --font-hand-dancing: "Dancing Script", "Noto Sans Tamil", cursive;
+  --font-hand-kalam: "Kalam", "Noto Sans Tamil", cursive;
+  --font-hand-shadows: "Shadows Into Light", "Noto Sans Tamil", cursive;
+}
+
+.dark {
+  --inkflow-bg: #0b1120;
+  --inkflow-surface: #111827;
+  --inkflow-surface-muted: #1e293b;
+  --inkflow-border: #1e293b;
+  --inkflow-border-strong: #334155;
+  --inkflow-text: #f1f5f9;
+  --inkflow-text-muted: #cbd5e1;
+  --inkflow-text-subtle: #94a3b8;
+
+  --inkflow-paper: #161f30;
+  --inkflow-paper-grid: #243044;
+
+  --inkflow-accent-soft: color-mix(in srgb, var(--inkflow-accent) 22%, transparent);
+}
+
+/* Customizable accent presets */
+:root[data-accent="indigo"] {
+  --inkflow-accent: #4f46e5;
+  --inkflow-accent-hover: #4338ca;
+  --inkflow-accent-soft: #eef2ff;
+  --inkflow-ring: #6366f1;
+}
+:root[data-accent="emerald"] {
+  --inkflow-accent: #059669;
+  --inkflow-accent-hover: #047857;
+  --inkflow-accent-soft: #ecfdf5;
+  --inkflow-ring: #10b981;
+}
+:root[data-accent="rose"] {
+  --inkflow-accent: #e11d48;
+  --inkflow-accent-hover: #be123c;
+  --inkflow-accent-soft: #fff1f2;
+  --inkflow-ring: #f43f5e;
+}
+:root[data-accent="amber"] {
+  --inkflow-accent: #d97706;
+  --inkflow-accent-hover: #b45309;
+  --inkflow-accent-soft: #fffbeb;
+  --inkflow-ring: #f59e0b;
+}
+:root[data-accent="sky"] {
+  --inkflow-accent: #0284c7;
+  --inkflow-accent-hover: #0369a1;
+  --inkflow-accent-soft: #f0f9ff;
+  --inkflow-ring: #0ea5e9;
+}
+:root[data-accent="violet"] {
+  --inkflow-accent: #7c3aed;
+  --inkflow-accent-hover: #6d28d9;
+  --inkflow-accent-soft: #f5f3ff;
+  --inkflow-ring: #8b5cf6;
+}
+
+.dark[data-accent] {
+  --inkflow-accent-soft: color-mix(in srgb, var(--inkflow-accent) 22%, transparent);
+}
+
+@theme inline {
+  --color-bg: var(--inkflow-bg);
+  --color-surface: var(--inkflow-surface);
+  --color-surface-muted: var(--inkflow-surface-muted);
+  --color-border: var(--inkflow-border);
+  --color-border-strong: var(--inkflow-border-strong);
+  --color-fg: var(--inkflow-text);
+  --color-fg-muted: var(--inkflow-text-muted);
+  --color-fg-subtle: var(--inkflow-text-subtle);
+
+  --color-accent: var(--inkflow-accent);
+  --color-accent-hover: var(--inkflow-accent-hover);
+  --color-accent-soft: var(--inkflow-accent-soft);
+  --color-accent-fg: var(--inkflow-accent-foreground);
+  --color-ring: var(--inkflow-ring);
+
+  --color-paper: var(--inkflow-paper);
+  --color-paper-grid: var(--inkflow-paper-grid);
+
+  --font-sans: var(--font-sans);
+  --font-tamil: var(--font-tamil);
+  --font-caveat: var(--font-hand-caveat);
+  --font-patrick: var(--font-hand-patrick);
+  --font-dancing: var(--font-hand-dancing);
+  --font-kalam: var(--font-hand-kalam);
+  --font-shadows: var(--font-hand-shadows);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--inkflow-bg);
+    color: var(--inkflow-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--inkflow-bg);
+    color: var(--inkflow-text);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
+
+/* Handwriting & Tamil font helper classes */
+.font-hand-caveat {
+  font-family: var(--font-hand-caveat);
+}
+.font-hand-patrick {
+  font-family: var(--font-hand-patrick);
+}
+.font-hand-dancing {
+  font-family: var(--font-hand-dancing);
+}
+.font-hand-kalam {
+  font-family: var(--font-hand-kalam);
+}
+.font-hand-shadows {
+  font-family: var(--font-hand-shadows);
+}
+.font-tamil {
+  font-family: var(--font-tamil);
+}
+
+/* TipTap rich-text styles inside Canvas TextLayer */
+.inkflow-tiptap {
+  outline: none;
+}
+.inkflow-tiptap h1 {
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0.35em 0 0.25em;
+}
+.inkflow-tiptap h2 {
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0.3em 0 0.2em;
+}
+.inkflow-tiptap h3 {
+  font-size: 1.08em;
+  font-weight: 600;
+  margin: 0.25em 0 0.15em;
+}
+.inkflow-tiptap p {
+  margin: 0.15em 0;
+}
+.inkflow-tiptap ul {
+  list-style: disc;
+  padding-left: 1.35em;
+  margin: 0.25em 0;
+}
+.inkflow-tiptap ol {
+  list-style: decimal;
+  padding-left: 1.35em;
+  margin: 0.25em 0;
+}
+.inkflow-tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.inkflow-tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45em;
+  margin: 0.2em 0;
+}
+.inkflow-tiptap ul[data-type="taskList"] li > label {
+  display: inline-flex;
+  margin-top: 0.2em;
+  user-select: none;
+}
+.inkflow-tiptap ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.inkflow-tiptap a {
+  color: var(--inkflow-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.inkflow-tiptap table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.4em 0;
+  table-layout: fixed;
+}
+.inkflow-tiptap th,
+.inkflow-tiptap td {
+  border: 1px solid var(--inkflow-border-strong);
+  padding: 0.35em 0.5em;
+  text-align: left;
+  vertical-align: top;
+}
+.inkflow-tiptap th {
+  background: var(--inkflow-surface-muted);
+  font-weight: 600;
+}
+.inkflow-tiptap blockquote {
+  border-left: 3px solid var(--inkflow-accent);
+  padding-left: 0.75em;
+  color: var(--inkflow-text-muted);
+  margin: 0.3em 0;
+}
+.inkflow-tiptap mark {
+  border-radius: 0.2em;
+  padding: 0.05em 0.15em;
+}
+.inkflow-tiptap .katex-block {
+  display: inline-block;
+  margin: 0.1em 0.15em;
+  vertical-align: middle;
+}
+
+/* Tablet & Touch Optimizations (Apple Notes / iPadOS feel) */
+.inkflow-canvas-surface {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+  .inkflow-touch-target {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
+.inkflow-touch-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
